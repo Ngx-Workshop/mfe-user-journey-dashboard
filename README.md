@@ -1,5 +1,14 @@
 # Dashboard<br><sup>MFE User Journey - Learner</sup>
 
+## Build toolchain compatibility
+
+Keep `@angular-devkit/build-angular` pinned to `21.2.26` and the npm webpack
+override at `5.105.2`. Builder `21.2.28` uses webpack `5.112.0`, whose federation
+identifiers break `license-webpack-plugin@4.0.2` with an undefined `trim` error.
+Both pins keep one compatible webpack runtime. Keep license extraction enabled;
+validate a normal production build and non-empty `3rdpartylicenses.txt` before
+removing these pins after an upstream fix.
+
 <img src="https://github.com/Ngx-Workshop/.github/blob/main/readme-assets/angular-gradient-wordmark.gif?raw=true" height="132" alt="Angular Logo" /> <img src="https://github.com/Ngx-Workshop/.github/blob/main/readme-assets/module-federation-logo.svg?raw=true" height="132" style="max-width: 100%;height: 132px;" alt="Module Federation" />
 
 Angular micro-frontend (remote) for the **Learner Dashboard** user journey in the NGX Workshop ecosystem.
