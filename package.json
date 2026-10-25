@@ -31,7 +31,7 @@
     "@angular/build": "^21.1.0",
     "@angular/cli": "21.1.0",
     "@angular/compiler-cli": "21.1.0",
-    "@tmdjr/ngx-user-metadata": "^21.0.4",
+    "@tmdjr/ngx-user-metadata": "21.0.6",
     "@types/jasmine": "~5.1.0",
     "jasmine-core": "~5.7.0",
     "karma": "~6.4.0",
