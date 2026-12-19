@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, effect, signal } from '@angular/core';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { RouterLink } from '@angular/router';
 import { SubjectLevel } from '../assessment-test.service';
@@ -32,6 +32,7 @@ interface TodoItem {
         <img src="../../../assets/img/rxjs1.svg" alt="RxJS" />
       </div>
     
+      @if (data()) {
       <!-- Todo List -->
       @if (todos().length > 0) {
         <div class="todo-list">
@@ -65,12 +66,13 @@ interface TodoItem {
         <!-- Empty State -->
         @if (todos().length === 0) {
           <div class="empty-state">
-            <h3>{{ emptyMessage() }}</h3>
-            <p>
-              Start by taking some assessment tests to see your progress.
-            </p>
+            <h3>No learning tasks to show</h3>
+            <p>No tasks were generated from the available assessment data.</p>
           </div>
         }
+      } @else {
+        <p role="status">Task data is unavailable.</p>
+      }
       </div>
     `,
   styles: [
@@ -195,6 +197,11 @@ export class TodoWidgetComponent extends BaseWidget {
   // Widget-specific state
   private readonly _todos = signal<TodoItem[]>([]);
 
+  constructor() {
+    super();
+    effect(() => this.generateTodosFromData());
+  }
+
   // Computed properties
   readonly todos = computed(() => this._todos());
   readonly widgetTitle = computed(
@@ -301,18 +308,6 @@ export class TodoWidgetComponent extends BaseWidget {
             priority: subject.levelCount === 0 ? 'high' : 'medium',
           });
         }
-      });
-    }
-
-    // Add generic todos if no specific ones generated
-    if (todos.length === 0) {
-      todos.push({
-        id: 'start-assessment',
-        title: 'Start Your First Assessment',
-        description:
-          'Begin your learning journey by taking an assessment test',
-        completed: false,
-        priority: 'high',
       });
     }
 

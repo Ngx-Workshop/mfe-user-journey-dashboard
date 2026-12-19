@@ -2,6 +2,30 @@
 
 A comprehensive Angular widget orchestration system that provides dynamic loading, communication, layout management, and configuration for modular dashboard widgets.
 
+## Dashboard availability and limitations
+
+Widget containers retain their mount point during loading, expose loading/error
+status, and offer the existing Retry action for component load failures.
+The generic menu's `Configure (unavailable)` action is disabled and does not
+emit a configuration request.
+
+Assessment Info distinguishes unavailable input from an explicitly empty result.
+Todo List keeps its quick actions visible and distinguishes unavailable data,
+an empty generated task list, and populated tasks. Missing input does not establish
+network connectivity, and empty data does not generate a fictional first task.
+
+Dashboard initialization failures use neutral warnings without raw error details.
+Adding another widget does not clear a partial-load warning or restore saved
+widgets. There is no new in-app reload flow: the original initialization and
+saved-layout behavior remain unchanged. A fresh component has no warning unless
+loading fails again. An empty layout retains the Add Widget action.
+
+The assessment service currently returns stubbed empty arrays, so this change
+does not claim to connect learner activity to the dashboard. Default creation
+still requests `graph-widget`, which is not registered in the current source.
+That failure is reported rather than changing widget types, defaults, bindings,
+saved layouts, graph behavior, or service contracts.
+
 ## 🚀 Features
 
 ### Core Capabilities

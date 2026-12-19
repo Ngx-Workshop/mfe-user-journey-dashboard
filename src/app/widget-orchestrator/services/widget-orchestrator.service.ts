@@ -140,6 +140,7 @@ export class WidgetOrchestratorService {
     container: ViewContainerRef
   ): Promise<ComponentRef<any>> {
     try {
+      delete instance.error;
       this.updateInstanceState(instance.id, WidgetState.LOADING);
 
       // Load component class

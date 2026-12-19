@@ -53,8 +53,9 @@ const iconMap = new Map<string, string>([
   ],
   template: `
     <h2>Assessment Tests</h2>
+    @if (data(); as info) {
     <mat-accordion>
-      @for (subject of data().subjectLevels; track $index) {
+      @for (subject of info.subjectLevels; track $index) {
       <mat-expansion-panel
         [expanded]="
           subject.subjectTitle === 'ANGULAR' &&
@@ -108,8 +109,13 @@ const iconMap = new Map<string, string>([
         <h2>No completed tests</h2>
         }
       </mat-expansion-panel>
+      } @empty {
+        <p role="status">No assessment information is available in the dashboard data.</p>
       }
     </mat-accordion>
+    } @else {
+      <p role="status">Assessment data is unavailable.</p>
+    }
   `,
   styles: [
     `
@@ -152,8 +158,9 @@ const iconMap = new Map<string, string>([
 export class TestsInfoWidgetComponent {
   openPanelDelay = timer(800).pipe(map(() => true));
 
-  data = input.required<TestInfoViewModel, TestInfo>({
+  data = input<TestInfoViewModel | undefined, TestInfo | undefined>(undefined, {
     transform: (data) => {
+      if (!data) return undefined;
       const subjectLevels = data.subjectLevels.map((subjectLevel) => {
         const testsForSubject = data.assessmentTests.filter(
           (test) => test.subject === subjectLevel.subject

@@ -233,12 +233,15 @@ import { WidgetContainerComponent } from './widget-container.component';
         </div>
       </div>
 
+      @if (loadError()) {
+        <p role="alert">{{ loadError() }}</p>
+      }
       <!-- Empty State -->
       @if (widgets().length === 0) {
       <div class="empty-state">
         <mat-icon class="empty-icon">dashboard</mat-icon>
-        <h2>Welcome to Your Dashboard</h2>
-        <p>Start by adding your first widget!</p>
+        <h2>No widgets are configured</h2>
+        <p>Add a widget to choose what appears here. Learner activity does not automatically add widgets.</p>
         <button
           mat-raised-button
           color="primary"
@@ -740,6 +743,7 @@ export class WidgetDashboardComponent implements OnInit, OnDestroy {
   private readonly snackBar = inject(MatSnackBar);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
+  readonly loadError = signal('');
 
   // Dashboard state
   private readonly _dashboardConfig = signal<DashboardConfig>({
@@ -1603,6 +1607,7 @@ export class WidgetDashboardComponent implements OnInit, OnDestroy {
           widget.config
         );
       } catch (error) {
+        this.loadError.set('Some saved widgets could not be loaded. Reload the page to try again.');
         console.warn(
           `Failed to recreate widget ${widget.id}:`,
           error
@@ -1651,6 +1656,7 @@ export class WidgetDashboardComponent implements OnInit, OnDestroy {
 
       this.updateDashboardFromLayout();
     } catch (error) {
+      this.loadError.set('The default dashboard could not be loaded. Add available widgets or reload the page to try again.');
       console.error('Failed to create default dashboard:', error);
     }
   }

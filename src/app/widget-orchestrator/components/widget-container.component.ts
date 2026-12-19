@@ -105,18 +105,18 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
       }
 
       <!-- Widget Content -->
-      <mat-card-content class="widget-content">
+      <mat-card-content class="widget-content" [attr.aria-busy]="isLoading()">
         <!-- Loading State -->
         @if (isLoading()) {
-        <div class="widget-loading-overlay">
-          <mat-spinner diameter="40"></mat-spinner>
+        <div class="widget-loading-overlay" role="status">
+          <mat-spinner diameter="40" aria-label="Loading widget"></mat-spinner>
           <p>{{ loadingMessage() }}</p>
         </div>
         }
 
         <!-- Error State -->
         @if (hasError()) {
-        <div class="widget-error-content">
+        <div class="widget-error-content" role="alert">
           <mat-icon class="error-icon">error</mat-icon>
           <h3>Widget Error</h3>
           <p>{{ errorMessage() }}</p>
@@ -133,19 +133,18 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
         }
 
         <!-- Widget Component Container -->
-        @if(!hasError() && !isLoading()) {
         <div
           class="widget-component-container"
+          [hidden]="hasError() || isLoading()"
           #widgetContainer
         ></div>
-        }
       </mat-card-content>
 
       <!-- Settings Menu -->
       <mat-menu #settingsMenu="matMenu">
-        <button mat-menu-item (click)="configureWidget()">
+        <button mat-menu-item disabled>
           <mat-icon>tune</mat-icon>
-          <span>Configure</span>
+          <span>Configure (unavailable)</span>
         </button>
         <button mat-menu-item (click)="resetWidget()">
           <mat-icon>restore</mat-icon>
@@ -313,6 +312,7 @@ export class WidgetContainerComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroy$ = new Subject<void>();
+  private loadTimer?: ReturnType<typeof setTimeout>;
 
   // Reactive state
   private readonly _state = signal<WidgetState>(
@@ -413,6 +413,7 @@ export class WidgetContainerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.loadTimer);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -438,15 +439,15 @@ export class WidgetContainerComponent implements OnInit, OnDestroy {
       );
 
       // Wait for view to be ready
-      setTimeout(async () => {
+      this.loadTimer = setTimeout(async () => {
         try {
-          if (this.widgetContainer) {
-            await this.orchestrator.loadWidgetComponent(
-              this.instance,
-              this.widgetContainer
-            );
-            this._state.set(WidgetState.LOADED);
-          }
+          if (!this.widgetContainer) throw new Error('Widget container is unavailable');
+          this.widgetContainer.clear();
+          await this.orchestrator.loadWidgetComponent(
+            this.instance,
+            this.widgetContainer
+          );
+          if (!this._error()) this._state.set(WidgetState.LOADED);
         } catch (loadError) {
           console.error('Widget loading failed:', loadError);
           this.handleError({
