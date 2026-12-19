@@ -68,6 +68,8 @@ describe('Widget container states and menu', () => {
     expect(fixture.nativeElement.querySelector('mat-spinner')).toBeNull();
     const retry = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
       .find((button) => button.textContent?.trim() === 'Retry')!;
+    expect(retry.hasAttribute('ngxButton')).toBeTrue();
+    expect(retry.disabled).toBeFalse();
     let retried!: () => void;
     const nextRequest = new Promise<void>((resolve) => retried = resolve);
     load.and.callFake(async () => { retried(); return TestWidget; });
@@ -98,6 +100,7 @@ describe('Widget container states and menu', () => {
     expect(action).toBeDefined();
     expect(action.disabled).toBeTrue();
     expect(action.getAttribute('aria-disabled')).toBe('true');
+    expect(action.closest('[role="menu"]')?.classList.contains('ngx-design-system-overlay')).toBeTrue();
     action.click();
     action.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(configure).not.toHaveBeenCalled();
