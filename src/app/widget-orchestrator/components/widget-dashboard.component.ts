@@ -18,6 +18,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
 import { Subject, combineLatest } from 'rxjs';
 import { map, takeUntil } from 'rxjs/operators';
 
@@ -44,6 +45,7 @@ import { WidgetContainerComponent } from './widget-container.component';
     MatMenuModule,
     MatDividerModule,
     MatTooltipModule,
+    NgxButton,
     WidgetContainerComponent,
   ],
   template: `
@@ -244,6 +246,8 @@ import { WidgetContainerComponent } from './widget-container.component';
         <p>Add a widget to choose what appears here. Learner activity does not automatically add widgets.</p>
         <button
           mat-raised-button
+          ngxButton
+          motion="none"
           color="primary"
           [matMenuTriggerFor]="addWidgetMenu"
         >
@@ -254,7 +258,7 @@ import { WidgetContainerComponent } from './widget-container.component';
       }
 
       <!-- Add Widget Menu -->
-      <mat-menu #addWidgetMenu="matMenu">
+      <mat-menu #addWidgetMenu="matMenu" class="ngx-design-system ngx-design-system-overlay">
         <div class="widget-menu-header">
           <h3>Available Widgets</h3>
         </div>
@@ -280,7 +284,7 @@ import { WidgetContainerComponent } from './widget-container.component';
       </mat-menu>
 
       <!-- Dashboard Menu -->
-      <mat-menu #dashboardMenu="matMenu">
+      <mat-menu #dashboardMenu="matMenu" class="ngx-design-system ngx-design-system-overlay">
         <button mat-menu-item (click)="resetLayout()">
           <mat-icon>restore</mat-icon>
           <span>Reset Layout</span>
@@ -304,6 +308,9 @@ import { WidgetContainerComponent } from './widget-container.component';
   styles: [
     `
       .dashboard-container {
+        color: var(--ngx-color-text);
+        background: var(--ngx-color-canvas);
+        font-family: var(--ngx-font-body);
         height: 100vh;
         display: flex;
         flex-direction: column;
@@ -341,7 +348,7 @@ import { WidgetContainerComponent } from './widget-container.component';
         justify-content: center;
         height: 100%;
         text-align: center;
-        color: #666;
+        color: var(--ngx-color-text);
         padding: 48px;
       }
 
@@ -365,14 +372,14 @@ import { WidgetContainerComponent } from './widget-container.component';
 
       .widget-menu-header {
         padding: 12px 16px 8px;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+        border-bottom: 1px solid var(--ngx-color-border);
       }
 
       .widget-menu-header h3 {
         margin: 0;
         font-size: 14px;
         font-weight: 500;
-        color: rgba(0, 0, 0, 0.87);
+        color: var(--ngx-color-text);
       }
 
       .widget-category {
@@ -384,7 +391,7 @@ import { WidgetContainerComponent } from './widget-container.component';
         padding: 8px 16px 4px;
         font-size: 12px;
         font-weight: 500;
-        color: rgba(0, 0, 0, 0.54);
+        color: var(--ngx-color-text);
         text-transform: uppercase;
         letter-spacing: 0.5px;
       }
@@ -398,7 +405,7 @@ import { WidgetContainerComponent } from './widget-container.component';
 
       .widget-menu-item mat-icon {
         margin-right: 12px;
-        color: rgba(0, 0, 0, 0.54);
+        color: var(--ngx-color-text);
       }
 
       .widget-menu-item span {
@@ -410,7 +417,7 @@ import { WidgetContainerComponent } from './widget-container.component';
         display: block;
         margin-top: 4px;
         font-size: 11px;
-        color: rgba(0, 0, 0, 0.54);
+        color: var(--ngx-color-text);
         line-height: 1.3;
       }
 
@@ -462,7 +469,7 @@ import { WidgetContainerComponent } from './widget-container.component';
         justify-content: center;
         width: 32px;
         height: 32px;
-        background-color: rgba(0, 0, 0, 0.05);
+        background-color: var(--ngx-color-surface);
         border-radius: 50%;
         cursor: grab;
         opacity: 1;
@@ -471,11 +478,11 @@ import { WidgetContainerComponent } from './widget-container.component';
 
       .widget-item:hover .drag-handle {
         opacity: 1;
-        background-color: rgba(0, 0, 0, 0.1);
+        background-color: var(--ngx-color-surface-high);
       }
 
       .drag-handle:hover {
-        background-color: rgba(0, 0, 0, 0.1);
+        background-color: var(--ngx-color-surface-high);
       }
 
       .drag-handle:active {
@@ -484,7 +491,7 @@ import { WidgetContainerComponent } from './widget-container.component';
 
       .drag-handle mat-icon {
         font-size: 18px;
-        color: rgba(0, 0, 0, 0.6);
+        color: var(--ngx-color-text);
       }
 
       .widget-container-wrapper {
@@ -495,8 +502,8 @@ import { WidgetContainerComponent } from './widget-container.component';
       }
 
       .drag-placeholder {
-        background: rgba(0, 0, 0, 0.1);
-        border: 2px dashed rgba(0, 0, 0, 0.3);
+        background: var(--ngx-color-surface);
+        border: 2px dashed var(--ngx-color-border);
         border-radius: 8px;
         display: flex;
         align-items: center;
@@ -509,7 +516,7 @@ import { WidgetContainerComponent } from './widget-container.component';
         display: flex;
         flex-direction: column;
         align-items: center;
-        color: rgba(0, 0, 0, 0.5);
+        color: var(--ngx-color-text);
       }
 
       .placeholder-content mat-icon {
@@ -543,7 +550,7 @@ import { WidgetContainerComponent } from './widget-container.component';
 
       .resize-handle {
         position: absolute;
-        background-color: #2196f3;
+        background-color: var(--ngx-color-primary);
         opacity: 0;
         transition: opacity 0.2s ease;
         pointer-events: auto;
@@ -630,27 +637,27 @@ import { WidgetContainerComponent } from './widget-container.component';
       .enhanced-drag-placeholder {
         background: linear-gradient(
             45deg,
-            rgba(33, 150, 243, 0.1) 25%,
+            color-mix(in srgb, var(--ngx-color-primary) 10%, transparent) 25%,
             transparent 25%
           ),
           linear-gradient(
             -45deg,
-            rgba(33, 150, 243, 0.1) 25%,
+            color-mix(in srgb, var(--ngx-color-primary) 10%, transparent) 25%,
             transparent 25%
           ),
           linear-gradient(
             45deg,
             transparent 75%,
-            rgba(33, 150, 243, 0.1) 75%
+            color-mix(in srgb, var(--ngx-color-primary) 10%, transparent) 75%
           ),
           linear-gradient(
             -45deg,
             transparent 75%,
-            rgba(33, 150, 243, 0.1) 75%
+            color-mix(in srgb, var(--ngx-color-primary) 10%, transparent) 75%
           );
         background-size: 20px 20px;
         background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-        border: 2px dashed #2196f3;
+        border: 2px dashed var(--ngx-color-primary);
         border-radius: 8px;
         display: flex;
         align-items: center;
@@ -665,9 +672,9 @@ import { WidgetContainerComponent } from './widget-container.component';
         left: 0;
         right: 0;
         bottom: 0;
-        border: 1px solid rgba(33, 150, 243, 0.3);
+        border: 1px solid color-mix(in srgb, var(--ngx-color-primary) 30%, transparent);
         border-radius: 6px;
-        background: rgba(33, 150, 243, 0.05);
+        background: color-mix(in srgb, var(--ngx-color-primary) 5%, transparent);
       }
 
       @keyframes pulse {
@@ -693,16 +700,16 @@ import { WidgetContainerComponent } from './widget-container.component';
       }
 
       .grid-cell-indicator {
-        border: 1px solid rgba(33, 150, 243, 0.2);
-        background: rgba(33, 150, 243, 0.05);
+        border: 1px solid color-mix(in srgb, var(--ngx-color-primary) 20%, transparent);
+        background: color-mix(in srgb, var(--ngx-color-primary) 5%, transparent);
         transition: all 0.2s ease;
         pointer-events: auto;
         cursor: crosshair;
       }
 
       .grid-cell-indicator:hover {
-        background: rgba(33, 150, 243, 0.15);
-        border-color: rgba(33, 150, 243, 0.5);
+        background: color-mix(in srgb, var(--ngx-color-primary) 15%, transparent);
+        border-color: color-mix(in srgb, var(--ngx-color-primary) 50%, transparent);
       }
 
       /* Dragging and Resizing States */
@@ -711,13 +718,13 @@ import { WidgetContainerComponent } from './widget-container.component';
         transform: rotate(3deg) scale(1.05);
         box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
         border-radius: 8px;
-        background-color: #ffffff;
+        background-color: var(--ngx-color-surface);
       }
 
       .widget-item.resizing {
         z-index: 999;
-        box-shadow: 0 8px 16px rgba(33, 150, 243, 0.3);
-        border: 2px solid #2196f3;
+        box-shadow: 0 8px 16px color-mix(in srgb, var(--ngx-color-primary) 30%, transparent);
+        border: 2px solid var(--ngx-color-primary);
         border-radius: 8px;
       }
 

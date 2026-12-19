@@ -27,9 +27,10 @@ export class OverviewComponent {}
 @Component({
   selector: 'mfe-user-journey-dashboard',
   imports: [RouterModule],
+  host: { class: 'ngx-learner-theme' },
   animations: [slideInAnimation],
   template: `
-    <div class="container" [@routeAnimations]="prepareRoute(outlet)">
+    <div class="container ngx-design-system" [@routeAnimations]="prepareRoute(outlet)">
       <router-outlet #outlet="outlet"></router-outlet>
     </div>
   `,
@@ -38,6 +39,11 @@ export class OverviewComponent {}
       :host {
         display: block;
         width: 100%;
+      }
+      .container {
+        color: var(--ngx-color-text);
+        background: var(--ngx-color-canvas);
+        font-family: var(--ngx-font-body);
       }
     `,
   ],

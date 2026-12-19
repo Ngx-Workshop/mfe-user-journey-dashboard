@@ -69,6 +69,25 @@ describe('Dashboard initialization feedback', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('opens the adopted Add Widget menu and restores focus after Escape', async () => {
+    const fixture = TestBed.createComponent(WidgetDashboardComponent);
+    fixture.componentRef.setInput('autoLoad', false);
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector('.empty-state button') as HTMLButtonElement;
+    expect(trigger.hasAttribute('ngxButton')).toBeTrue();
+    expect(trigger.disabled).toBeFalse();
+    trigger.focus();
+    trigger.click();
+    await fixture.whenStable();
+    const menu = document.querySelector<HTMLElement>('[role="menu"].ngx-design-system-overlay');
+    expect(menu).not.toBeNull();
+    expect(menu!.textContent).toContain('Available Widgets');
+    menu!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+    await fixture.whenStable();
+    expect(document.querySelector('[role="menu"].ngx-design-system-overlay')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('reports default failure safely, preserves the graph default and Add action, and keeps the warning after adding', async () => {
     const fixture = TestBed.createComponent(WidgetDashboardComponent);
     const orchestrator = TestBed.inject(WidgetOrchestratorService);

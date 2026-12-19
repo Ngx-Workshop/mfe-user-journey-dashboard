@@ -19,6 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { NgxButton } from '@tmdjr/ngx-workshop-design-system';
 import { Subject, takeUntil } from 'rxjs';
 
 import {
@@ -44,6 +45,7 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
     MatMenuModule,
     MatProgressSpinnerModule,
     MatDividerModule,
+    NgxButton,
   ],
   template: `
     <mat-card
@@ -123,6 +125,8 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
           @if (canRetry()) {
           <button
             mat-raised-button
+            ngxButton
+            motion="none"
             color="primary"
             (click)="retryWidget()"
           >
@@ -141,7 +145,7 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
       </mat-card-content>
 
       <!-- Settings Menu -->
-      <mat-menu #settingsMenu="matMenu">
+      <mat-menu #settingsMenu="matMenu" class="ngx-design-system ngx-design-system-overlay">
         <button mat-menu-item disabled>
           <mat-icon>tune</mat-icon>
           <span>Configure (unavailable)</span>
@@ -153,7 +157,7 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
       </mat-menu>
 
       <!-- More Options Menu -->
-      <mat-menu #moreMenu="matMenu">
+      <mat-menu #moreMenu="matMenu" class="ngx-design-system ngx-design-system-overlay">
         <button mat-menu-item (click)="duplicateWidget()">
           <mat-icon>content_copy</mat-icon>
           <span>Duplicate</span>
@@ -189,7 +193,7 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
       }
 
       .widget-container.widget-error {
-        border-left: 2px solid #f44336;
+        border-left: 2px solid var(--ngx-color-error);
       }
 
       .widget-container.widget-loading {
@@ -205,8 +209,8 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
         align-items: center;
         gap: 8px;
         padding: 12px 16px;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
-        background: rgba(0, 0, 0, 0.02);
+        border-bottom: 1px solid var(--ngx-color-border);
+        background: var(--ngx-color-surface-high);
         min-height: 48px;
       }
 
@@ -247,7 +251,8 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: rgba(255, 255, 255, 0.9);
+        background: color-mix(in srgb, var(--ngx-color-surface) 90%, transparent);
+        color: var(--ngx-color-text);
         z-index: 10;
         gap: 16px;
       }
@@ -260,14 +265,14 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
         height: 100%;
         padding: 24px;
         text-align: center;
-        color: #666;
+        color: var(--ngx-color-text);
       }
 
       .error-icon {
         font-size: 48px;
         width: 48px;
         height: 48px;
-        color: #f44336;
+        color: var(--ngx-color-error);
         margin-bottom: 16px;
       }
 
@@ -278,7 +283,7 @@ import { WidgetOrchestratorService } from '../services/widget-orchestrator.servi
       }
 
       .warning {
-        color: #f44336 !important;
+        color: var(--ngx-color-error) !important;
       }
 
       mat-card-title {

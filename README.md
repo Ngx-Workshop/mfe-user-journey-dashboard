@@ -61,5 +61,22 @@ Consume either the routed entry (`./Routes`) or the standalone component (`./Com
 
 ## Notes
 
+- The released design system `21.0.11` owns scoped dashboard colors, typography,
+  Material adapters and marked menu panels. Standalone bootstrap includes its
+  document theme; federated routes inherit the host's selected family.
+- Add Widget and Retry retain native Material command behavior with `ngxButton`
+  and motion disabled. Icon/menu buttons remain Material controls: the published
+  directive requires `MatButton`, not icon-button or menu-item implementations.
+- Dynamic widget cards, loading/error boundaries and drag/resize placeholders
+  retain their existing DOM, keyed instances, geometry and persistence. Static
+  `NgxPanel` is not an equivalent for a lazy-loaded, resizable widget container.
+- `NgxActionBar` requires a visible heading and introduces sticky/reflow behavior;
+  it is not a drop-in equivalent for the existing compact icon toolbar/grid.
+  Material toolbar and menus keep their keyboard interaction and overlay lifetime.
+- Guarded standalone runtime diagnosis rendered the root outlet but no widget
+  dashboard at `/`. The unchanged standalone configuration does not provide its
+  router; the exposed host route is `overview` with the existing nested content.
+  This is a source-characterized validation gap, not a mounted federation pass.
+
 - Default dev server runs on port 4201; `publicHost` is set accordingly in [angular.json](angular.json#L40-L52).
 - The orchestrator relies on Angular CDK drag-drop and Material components; these are shared/singleton via federation to avoid version drift across hosts/remotes.
