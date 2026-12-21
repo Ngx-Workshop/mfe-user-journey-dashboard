@@ -1,69 +1,29 @@
-import {
-  animate,
-  style,
-  transition,
-  trigger,
-} from '@angular/animations';
-import { Component, inject } from '@angular/core';
-import { RouterModule, RouterOutlet } from '@angular/router';
-import { DashboardDemoComponent } from './demo/dashboard-demo.component';
-
+import { ChangeDetectionStrategy, Component, HostListener, inject, viewChild } from '@angular/core';
 import { NgxUserMetadataService } from '@tmdjr/ngx-user-metadata';
-
-export const slideInAnimation = trigger('routeAnimations', [
-  transition('* <=> *', [
-    style({ opacity: 0 }),
-    animate('700ms', style({ opacity: 1 })),
-  ]),
-]);
+import { DashboardPage } from './dashboard.page';
 
 @Component({
   selector: 'mfe-user-journey-dashboard',
-  imports: [DashboardDemoComponent],
-  template: `<ngx-dashboard-demo></ngx-dashboard-demo>`,
-})
-export class OverviewComponent {}
-
-@Component({
-  selector: 'mfe-user-journey-dashboard',
-  imports: [RouterModule],
+  imports: [DashboardPage],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'ngx-learner-theme' },
-  animations: [slideInAnimation],
-  template: `
-    <div class="container ngx-design-system" [@routeAnimations]="prepareRoute(outlet)">
-      <router-outlet #outlet="outlet"></router-outlet>
-    </div>
-  `,
-  styles: [
-    `
-      :host {
-        display: block;
-        width: 100%;
-      }
-      .container {
-        color: var(--ngx-color-text);
-        background: var(--ngx-color-canvas);
-        font-family: var(--ngx-font-body);
-      }
-    `,
-  ],
+  styles: [':host {display:block;width:100%;min-width:0}'],
+  template: `@for (owner of [metadata.userMetadata()?.uuid ?? 'standalone']; track owner) {
+    <ngx-dashboard-page class="ngx-design-system" />
+  }`,
 })
 export class App {
-  userMetadataService = inject(NgxUserMetadataService);
-  ngOnInit() {
-    console.log('Dashboard MFE initialized');
-    console.log(this.userMetadataService.userMetadata());
-    console.log(this.userMetadataService.userAuthenticated());
-    console.log('_________________________________________');
+  readonly metadata = inject(NgxUserMetadataService);
+  readonly page = viewChild(DashboardPage);
+  canLeave() {
+    return !this.page()?.vm.changed() || window.confirm('Discard unsaved dashboard layout changes?');
   }
-  prepareRoute(outlet: RouterOutlet) {
-    return (
-      outlet &&
-      outlet.activatedRouteData &&
-      outlet.activatedRouteData['animation']
-    );
+  @HostListener('window:beforeunload', ['$event'])
+  protect(event: BeforeUnloadEvent) {
+    if (this.page()?.vm.changed()) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
   }
 }
-
-// 👇 **IMPORTANT FOR DYMANIC LOADING**
 export default App;

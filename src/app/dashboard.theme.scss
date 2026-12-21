@@ -1,0 +1,162 @@
+ngx-dashboard-page.ngx-design-system {
+  display: block;
+  container: dashboard / inline-size;
+  min-width: 0;
+  --ink: var(--ngx-color-text);
+  --muted: var(--ngx-color-muted);
+  --paper: var(--ngx-color-surface);
+  --canvas: var(--ngx-color-canvas);
+  --soft: var(--ngx-color-surface-low);
+  --link: var(--ngx-color-secondary);
+  --line: 1px solid color-mix(in srgb, var(--ngx-color-border) 85%, transparent);
+  --edge: var(--ngx-rule-width) solid var(--ngx-color-border);
+  --radius: calc(var(--ngx-radius) + 2px);
+  --title: 48px;
+  --card-title: 28px;
+  --hero-title: 43px;
+  --large: 38px;
+  --highlight: white;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--ngx-font-body);
+  [data-ngx-theme^='rewind'] & {
+    --title: 40px;
+    --card-title: 23px;
+    --hero-title: 36px;
+    --large: 32px;
+    --highlight: var(--ngx-color-accent);
+    --radius: var(--ngx-radius);
+    --stripes: linear-gradient(
+      to bottom,
+      var(--ngx-color-action) 33%,
+      var(--ngx-color-accent) 33% 66%,
+      var(--ngx-color-mint) 66%
+    );
+    --line: 1px solid color-mix(in srgb, var(--ngx-color-border) 64%, transparent);
+  }
+  *,
+  *::after,
+  *::before {
+    box-sizing: border-box;
+  }
+  mat-checkbox .mdc-checkbox {
+    box-sizing: content-box;
+  }
+  mat-checkbox .mdc-label {
+    padding-left: 6px;
+  }
+  mat-checkbox.done .mdc-label {
+    text-decoration: line-through;
+  }
+  main {
+    max-width: 1344px;
+    padding: 30px clamp(20px, 4cqi, 48px) 54px;
+    margin: auto;
+  }
+  :where(h1, h2, h3, p) {
+    margin: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    font: 400 var(--card-title) / 1.15 var(--ngx-font-heading);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    font-size: var(--title);
+    line-height: 1.17;
+  }
+  h2 {
+    font-size: var(--large);
+  }
+  .eyebrow {
+    font: 500 13px/20px var(--ngx-font-mono);
+    text-transform: uppercase;
+    color: var(--link);
+    margin-bottom: 12px;
+  }
+  .panel,
+  .icon.options {
+    border: var(--edge);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--ngx-depth);
+  }
+  .panel {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .band {
+    background:
+      var(--stripes, linear-gradient(transparent, transparent)) bottom / 100% 9px no-repeat,
+      var(--ngx-color-band);
+    position: relative;
+    color: white;
+    overflow: hidden;
+    .eyebrow {
+      color: var(--highlight);
+    }
+    .link {
+      color: white;
+    }
+    button.ngx-button[data-ngx-surface] {
+      background: var(--highlight);
+      color: var(--ngx-color-deep);
+    }
+  }
+  .welcome {
+    container: widget / inline-size;
+    min-height: 308px;
+    padding: 36px 30px 48px;
+    margin: 48px 0;
+    gap: 32px;
+  }
+  .welcome p {
+    width: 60%;
+    max-width: 530px;
+    font-size: 18px;
+  }
+  .welcome .actions {
+    gap: 28px;
+  }
+  .starter {
+    margin-top: 32px;
+    min-height: 176px;
+    gap: 28px;
+  }
+  .starter span {
+    float: right;
+    color: var(--link);
+  }
+  .placeholder {
+    border-style: dashed;
+    min-height: 130px;
+    justify-content: center;
+  }
+  .toast {
+    position: fixed;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    max-width: 94vw;
+    width: max-content;
+    background: var(--ink);
+    color: var(--canvas);
+    border-radius: var(--radius);
+    box-shadow: var(--ngx-depth);
+    z-index: 5;
+  }
+  .toast button {
+    font-weight: 700;
+    text-decoration: underline;
+    min-height: 32px;
+  }
+}

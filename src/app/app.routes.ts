@@ -1,16 +1,7 @@
 import { Route } from '@angular/router';
-import { App, OverviewComponent } from './app';
+import App from './app';
 
 export const Routes: Route[] = [
   { path: '', redirectTo: 'overview', pathMatch: 'full' },
-  {
-    path: 'overview',
-    component: App,
-    children: [
-      {
-        path: '',
-        component: OverviewComponent,
-      },
-    ],
-  },
+  { path: 'overview', component: App, canDeactivate: [(app: App) => app.canLeave()] },
 ];

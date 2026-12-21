@@ -1,0 +1,170 @@
+@let kind = item().kind;
+@let info = catalog[kind];
+@let unavailable = vm.source.unavailable().includes(kind);
+@if (kind === 'lesson' && !unavailable) {
+  @let l = lesson();
+  <article class="panel band lesson">
+    <div class="eyebrow">
+      <span>Continue learning　 /　 </span>{{ l.subject
+      }}<b
+        >　 /　 {{ (l.viewed + 1).toString().padStart(2, '0') }} of
+        {{ l.total.toString().padStart(2, '0') }}</b
+      >
+    </div>
+    <h2>{{ l.title }}</h2>
+    <p>
+      <span>{{ l.workshop }}　 ·　 Lesson {{ l.viewed + 1 }} of {{ l.total }}　 ·　 </span
+      >{{ l.minutes }} min<b>　 ·　 {{ l.viewed }} of {{ l.total }} viewed</b>
+    </p>
+    <div class="progress">
+      <div class="segments">
+        @for (page of pages(); track page) {
+          <i [class.viewed]="page < l.viewed"></i>
+        }
+      </div>
+      {{ l.viewed }} of {{ l.total }} viewed
+    </div>
+    <div class="actions">
+      <button mat-flat-button ngxButton motion="none" (click)="go(l.href)">Resume lesson</button>
+      <a class="link" [href]="l.outline">Workshop outline →</a>
+    </div>
+    <ngx-flight />
+  </article>
+} @else {
+  <article class="panel card" [class.short]="kind === 'goal'">
+    <div class="caption">
+      <mat-icon
+        class="badge"
+        [class.mint]="kind === 'goal' || kind === 'labs' || kind === 'timer'"
+        [class.accent]="kind === 'assessments' || kind === 'bookmarks' || kind === 'notes'"
+        >{{ info.icon }}</mat-icon
+      >
+      <h3>{{ vm.name(item()) }}</h3>
+      @if (kind === 'tasks') {
+        <button
+          class="icon"
+          [attr.aria-label]="vm.name(item()) + ' options'"
+          [matMenuTriggerFor]="menu()"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+      } @else {
+        <button class="icon" [attr.aria-label]="info.title + ' options'" (click)="manage.emit()">
+          <mat-icon>more_vert</mat-icon>
+        </button>
+      }
+    </div>
+    @if (unavailable) {
+      <div class="offline">
+        <strong>{{ info.title }} unavailable</strong>
+        <p>Your other widgets are up to date.</p>
+        <button class="link" (click)="vm.source.retry(kind)">Try again</button>
+      </div>
+    } @else {
+      @switch (kind) {
+        @case ('goal') {
+          <div class="goal">
+            <h2>{{ vm.total() }}</h2>
+            of {{ vm.saved().goal }} min
+            <button class="link" (click)="vm.open('goal')">Edit goal</button>
+          </div>
+          <div class="week">
+            @for (day of days; track $index) {
+              @let time = vm.summary().days[$index];
+              <div [class.today]="$index === today" [title]="time + ' minutes'">
+                <div class="track"><i [style.height.%]="time * 4"></i></div>
+                {{ day }}<span class="visually-hidden">{{ time }} minutes</span>
+              </div>
+            }
+          </div>
+          <p class="remaining">
+            {{
+              vm.total() >= vm.saved().goal
+                ? 'Weekly goal reached!'
+                : vm.saved().goal - vm.total() + ' more minutes to reach your goal.'
+            }}
+          </p>
+        }
+        @case ('tasks') {
+          <div class="tasks">
+            @for (task of tasks(); track $index) {
+              <div class="task">
+                <mat-checkbox
+                  [checked]="task.done"
+                  (change)="vm.toggleTask(item().id, $index)"
+                  [class.done]="task.done"
+                  >{{ task.title }}</mat-checkbox
+                >
+                <span>{{ task.subject }}</span
+                ><strong>{{ task.done ? 'Done' : task.due }}</strong>
+              </div>
+            } @empty {
+              <p>Add a task to plan your next step.</p>
+            }
+          </div>
+          <div class="task-foot">
+            <button class="link" (click)="vm.open('task', item())">+  Add task</button
+            ><strong>{{ done() }} of {{ tasks().length }} done</strong>
+          </div>
+        }
+        @case ('activity') {
+          <div class="activity">
+            @for (event of vm.summary().activity; track $index) {
+              <a [href]="event.href"
+                ><mat-icon>{{ event.icon }}</mat-icon
+                ><span>{{ event.action }}</span
+                ><strong>{{ event.title }}</strong
+                ><small>{{ event.when }}</small></a
+              >
+            } @empty {
+              <p>Your learning activity will appear here.</p>
+            }
+          </div>
+        }
+        @case ('timer') {
+          <ngx-focus-timer [minutes]="item().minutes ?? 25" />
+        }
+        @case ('notes') {
+          <div class="note">
+            <strong>Remember for next time</strong>
+            <p>{{ vm.saved().note || 'Write down a question or a reminder.' }}</p>
+          </div>
+          <button class="link bottom" (click)="vm.open('note')">Edit note →</button>
+        }
+        @case ('subjects') {
+          @for (subject of vm.summary().subjects; track subject.title) {
+            <div class="subject">
+              <strong>{{ subject.title }}</strong
+              ><span>{{ subject.viewed }} / {{ subject.total }} lessons</span>
+              <progress
+                [attr.aria-label]="subject.title"
+                [value]="subject.viewed"
+                [max]="subject.total"
+              ></progress>
+            </div>
+          }
+        }
+        @default {
+          <div class="rows">
+            @for (row of rows().slice(0, 2); track $index) {
+              <a [href]="row.href"
+                ><strong>{{ row.title }}</strong
+                ><small>{{ row.detail }}</small
+                ><mat-icon>chevron_right</mat-icon></a
+              >
+            } @empty {
+              <p>No {{ info.title.toLowerCase() }} yet.</p>
+            }
+          </div>
+          @if (kind === 'bookmarks') {
+            <button class="link bottom" (click)="vm.open('bookmarks')">View bookmarks  →</button>
+          } @else {
+            <a class="link bottom" [href]="kind === 'labs' ? labs : assessments"
+              >{{ kind === 'labs' ? 'Explore labs' : 'All assessments' }}  →</a
+            >
+          }
+        }
+      }
+    }
+  </article>
+}

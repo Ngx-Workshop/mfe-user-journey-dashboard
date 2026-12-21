@@ -1,0 +1,281 @@
+<dialog
+  #modal
+  [class.drawer]="drawer()"
+  aria-labelledby="title"
+  (cancel)="close()"
+  (click)="$event.target === modal && close()"
+>
+  <section>
+    <button class="icon close" aria-label="Close" (click)="close()"><mat-icon>close</mat-icon></button>
+    @switch (mode()) {
+      @case ('library') {
+        <div class="eyebrow">Customize　 /　 Widgets</div>
+        <h2 id="title">Add a widget</h2>
+        <div class="search">
+          <mat-icon>search</mat-icon
+          ><input
+            autofocus
+            type="search"
+            placeholder="Search widgets"
+            aria-label="Search widgets"
+            [(ngModel)]="query"
+          />
+        </div>
+        @if (vm.full()) {
+          <p>Remove a widget before adding another.</p>
+        }
+        @for (group of groups(); track group.added) {
+          @if (group.items.length) {
+            <div class="eyebrow label">
+              {{ group.added ? 'On your dashboard' : 'Available' }}　 /　 {{ group.items.length }}
+            </div>
+            @for (kind of group.items; track kind) {
+              <div class="entry">
+                <mat-icon
+                  class="badge"
+                  [class.mint]="$index % 3 === 1"
+                  [class.accent]="$index % 3 === 2"
+                  >{{ catalog[kind].icon }}</mat-icon
+                >
+                <div>
+                  <strong>{{ catalog[kind].title }}</strong>
+                  <p>{{ catalog[kind].description }}</p>
+                </div>
+                @if (group.added) {
+                  <span class="added">✓ <span>Added</span></span>
+                } @else {
+                  <button
+                    mat-flat-button
+                    ngxButton
+                    motion="none"
+                    [disabled]="vm.full()"
+                    [attr.aria-label]="(kind === 'timer' ? 'Preview ' : 'Add ') + catalog[kind].title"
+                    [surface]="kind === 'timer' ? 'filled' : 'outline'"
+                    (click)="add(kind)"
+                  >
+                    {{ kind === 'timer' ? 'Preview' : 'Add' }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+        @if (!filtered().length) {
+          <p>No widgets match your search.</p>
+          <button class="link" (click)="query.set('')">Clear search</button>
+        }
+      }
+      @case ('timer') {
+        <div class="eyebrow">Customize　 /　 Preview</div>
+        <h2 id="title">Focus timer</h2>
+        <button class="link" (click)="show('library')">←  All widgets</button>
+        <p>
+          Set aside a short, distraction-free block of time for a lesson or a coding lab. The timer stays
+          on your dashboard.
+        </p>
+        <div class="preview">
+          <div class="panel">
+            <h3><mat-icon class="badge mint">timer</mat-icon> Focus timer</h3>
+            <strong>{{ minutes().toString().padStart(2, '0') }}:00</strong>One uninterrupted study
+            session <span>Start timer</span>
+          </div>
+        </div>
+        <label for="length"><h3>Session length</h3></label>
+        <select id="length" [(ngModel)]="minutes">
+          @for (n of durations; track n) {
+            <option [ngValue]="n">{{ n }} minutes</option>
+          }
+        </select>
+        <p>Standard width　 ·　 4 of 12 columns</p>
+        <footer>
+          <button mat-flat-button ngxButton motion="none" (click)="vm.add('timer', minutes())">
+            Add to dashboard</button
+          ><button class="link" (click)="close()">Cancel</button>
+        </footer>
+      }
+      @case ('goal') {
+        <div class="eyebrow">Weekly goal</div>
+        <h2 id="title">Set a weekly goal</h2>
+        <p>Count time spent on lessons, labs and assessments.<br />Your goal resets every Monday.</p>
+        <strong>Minutes per week</strong>
+        <div class="targets">
+          @for (n of targets; track n) {
+            <button [attr.aria-pressed]="goal() === n" (click)="goal.set(n)">{{ n }}</button>
+          }
+        </div>
+        <p>
+          {{
+            vm.total() >= goal()
+              ? 'Weekly goal reached!'
+              : goal() - vm.total() + ' minutes left this week'
+          }}
+        </p>
+        <footer>
+          <button class="link" (click)="close()">Cancel</button
+          ><button mat-flat-button ngxButton motion="none" (click)="vm.setGoal(goal())">
+            Save goal
+          </button>
+        </footer>
+      }
+      @case ('task') {
+        <div class="eyebrow">To-do list</div>
+        <h2 id="title">Add a task</h2>
+        <p>Give yourself one clear next step.</p>
+        <form (ngSubmit)="vm.addTask(vm.active()!.id, title())">
+          <label
+            >Task name<input
+              name="task"
+              autofocus
+              maxlength="160"
+              required
+              [(ngModel)]="title"
+              placeholder="Review Rust ownership"
+          /></label>
+          <footer>
+            <button class="link" type="button" (click)="close()">Cancel</button
+            ><button type="submit" mat-flat-button ngxButton motion="none" [disabled]="!title().trim()">
+              Add task
+            </button>
+          </footer>
+        </form>
+      }
+      @case ('note') {
+        <div class="eyebrow">Quick notes</div>
+        <h2 id="title">Edit note</h2>
+        <label
+          >Remember for next time<textarea
+            autofocus
+            rows="5"
+            maxlength="1200"
+            [(ngModel)]="note"
+          ></textarea>
+        </label>
+        <footer>
+          <button class="link" (click)="close()">Cancel</button
+          ><button mat-flat-button ngxButton motion="none" (click)="vm.setNote(note().trim())">
+            Save note
+          </button>
+        </footer>
+      }
+      @case ('bookmarks') {
+        <div class="eyebrow">My dashboard</div>
+        <h2 id="title">Bookmarks</h2>
+        @for (row of vm.summary().bookmarks; track $index) {
+          <a class="entry" [href]="row.href"
+            ><div>
+              <strong>{{ row.title }}</strong>
+              <p>{{ row.detail }}</p>
+            </div>
+            →</a
+          >
+        } @empty {
+          <p>No bookmarks yet.</p>
+        }
+      }
+      @case ('export') {
+        <div class="eyebrow">Export</div>
+        <h2 id="title">{{ vm.active() ? 'Export your widget' : 'Export your layout' }}</h2>
+        <p>
+          Save widget positions, sizes and settings to a JSON file. Tasks, notes and learning records
+          stay private.
+        </p>
+        <div class="file">
+          <mat-icon>download</mat-icon
+          >{{ vm.active() ? vm.active()?.kind + '.json' : 'study-layout.json' }}
+        </div>
+        <footer>
+          <button class="link" (click)="close()">Cancel</button
+          ><button mat-flat-button ngxButton motion="none" (click)="download()">Download JSON</button>
+        </footer>
+      }
+      @case ('import') {
+        <div class="eyebrow">Import</div>
+        <h2 id="title">Import a layout</h2>
+        <p>Choose a dashboard JSON file. You can review the layout before applying it.</p>
+        <input
+          #file
+          hidden
+          type="file"
+          accept=".json,application/json"
+          (change)="choose(file.files?.[0]); file.value = ''"
+        />
+        <div class="file">
+          <mat-icon>upload</mat-icon>{{ fileName() || 'No file selected'
+          }}<button class="link" (click)="file.click()">Choose file</button>
+        </div>
+        @if (invalid()) {
+          <p role="alert">{{ invalid() }}</p>
+        }
+        <footer>
+          <button class="link" (click)="close()">Cancel</button
+          ><button
+            mat-flat-button
+            ngxButton
+            motion="none"
+            [disabled]="!imported()"
+            (click)="show('review')"
+          >
+            Review layout
+          </button>
+        </footer>
+      }
+      @case ('review') {
+        <div class="eyebrow">Import　 /　 Preview</div>
+        <h2 id="title">Review your layout</h2>
+        <p>This will replace your draft. Save the layout to keep it.</p>
+        <div class="file">{{ fileName() }} · {{ imported()?.length }} widgets · Valid</div>
+        <ol>
+          @for (item of imported(); track item.id) {
+            <li>
+              {{ vm.name(item) }} · {{ item.wide ? 'Wide' : 'Standard' }}
+              {{ item.minutes ? item.minutes + ' min' : '' }}
+            </li>
+          }
+        </ol>
+        <footer>
+          <button class="link" (click)="show('import')">Back</button
+          ><button mat-flat-button ngxButton motion="none" (click)="vm.replace(imported()!)">
+            Apply layout
+          </button>
+        </footer>
+      }
+      @case ('discard') {
+        <div class="eyebrow">Unsaved changes</div>
+        <h2 id="title">Discard layout changes?</h2>
+        <p>Any changes to the layout since your last save will be lost.</p>
+        <footer>
+          <button class="link" (click)="close()">Keep editing</button
+          ><button mat-flat-button ngxButton motion="none" (click)="vm.finish()">Discard changes</button>
+        </footer>
+      }
+      @case ('reset') {
+        <div class="eyebrow">Reset layout</div>
+        <h2 id="title">Restore the default layout?</h2>
+        <p>
+          Replace the current arrangement with seven suggested widgets. Your tasks, notes and progress
+          are kept.
+        </p>
+        <footer>
+          <button class="link" (click)="close()">Cancel</button
+          ><button mat-flat-button ngxButton motion="none" (click)="vm.restore()">
+            Restore default
+          </button>
+        </footer>
+      }
+      @case ('clear') {
+        <div class="eyebrow">Clear dashboard</div>
+        <h2 id="title">Remove all widgets?</h2>
+        <p>This clears your dashboard. Tasks, saved code and learning progress are kept.</p>
+        <footer>
+          <button class="link" (click)="close()">Cancel</button
+          ><button mat-flat-button ngxButton motion="none" (click)="vm.replace([])">
+            Clear widgets
+          </button>
+        </footer>
+      }
+    }
+    @if (vm.problem()) {
+      <p role="alert">{{ vm.problem() }}</p>
+    }
+  </section>
+</dialog>

@@ -1,0 +1,104 @@
+@container widget (min-width:611px) {
+  .task mat-checkbox {
+    flex: 1;
+  }
+  .task span,
+  .task strong {
+    display: block;
+    min-width: 18%;
+    color: var(--muted);
+  }
+  .task strong {
+    text-align: right;
+  }
+}
+@container widget (max-width:610px) {
+  article.lesson.panel {
+    padding: 20px 16px 25px;
+    min-height: 228px;
+  }
+  .lesson b {
+    display: inline;
+  }
+  .lesson span,
+  .lesson .progress,
+  .lesson .actions a {
+    display: none;
+  }
+  .lesson h2 {
+    font-size: var(--card-title);
+    max-width: none;
+  }
+  .lesson p {
+    font-size: 15px;
+  }
+  .lesson .actions button.ngx-button[data-ngx-surface] {
+    min-width: 0;
+    padding-inline: 10px;
+    width: 53%;
+  }
+  .activity a {
+    grid-template-columns: 1fr auto;
+    min-height: 44px;
+  }
+  .activity a + a {
+    border: 0;
+  }
+  .activity mat-icon,
+  .activity strong {
+    display: none;
+  }
+  .activity span {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .activity small {
+    font-size: 14px;
+  }
+}
+@container widget (max-width:370px) {
+  article.card.panel {
+    padding: 16px;
+    min-height: 250px;
+  }
+  .card.short {
+    min-height: 236px;
+  }
+  .caption {
+    gap: 8px;
+  }
+  .caption h3 {
+    font-size: min(6.9cqi, var(--card-title));
+  }
+  .goal {
+    gap: 9px;
+    font-size: 15px;
+    flex-wrap: wrap;
+  }
+  .goal h2 {
+    font-size: 32px;
+  }
+  .track {
+    height: 52px;
+  }
+  .remaining {
+    font-size: 13px;
+  }
+  .task {
+    min-height: 41px;
+  }
+  .task mat-checkbox {
+    --mat-checkbox-label-text-size: 15px;
+  }
+  .rows strong {
+    font-size: 16px;
+  }
+  .rows small {
+    font-size: 14px;
+  }
+  .activity,
+  .rows,
+  .tasks {
+    margin: 0;
+  }
+}

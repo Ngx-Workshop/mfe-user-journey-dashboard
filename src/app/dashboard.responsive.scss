@@ -1,0 +1,124 @@
+ngx-dashboard-page.ngx-design-system {
+  .mobile {
+    display: none;
+  }
+  @container dashboard (max-width:1120px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .grid:has(.starter) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .actions {
+      gap: 10px;
+    }
+    button.ngx-button[data-ngx-surface] {
+      padding-inline: 20px;
+      min-width: auto;
+    }
+    .editing header {
+      flex-wrap: wrap;
+    }
+  }
+  @container dashboard (max-width:740px) {
+    main {
+      padding: 28px 18px 36px;
+    }
+    header {
+      min-height: 52px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    h1 {
+      font-size: min(var(--title), 8.6cqi);
+    }
+    header .actions {
+      margin: 0;
+      gap: 6px;
+    }
+    .grid,
+    .grid:has(.starter) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .wide {
+      grid-column: auto;
+    }
+    .starter {
+      margin: 0;
+      min-height: 120px;
+    }
+    .mobile {
+      display: block;
+    }
+    .desktop,
+    .editing ngx-widget,
+    button.desktop.ngx-button[data-ngx-surface] {
+      display: none;
+    }
+    .bar {
+      background: var(--paper);
+      border: var(--edge);
+      box-shadow: var(--ngx-depth);
+      border-radius: var(--radius);
+      min-height: 64px;
+    }
+    .bar strong {
+      margin-right: auto;
+    }
+    .bar button:not(:last-child) {
+      transform: rotate(90deg);
+    }
+    .bar .icon,
+    .bar .grip {
+      width: 36px;
+    }
+    .editing .grid {
+      gap: 14px;
+    }
+    .hint {
+      margin: 0 0 28px;
+    }
+    .icon.options {
+      width: 34px;
+      height: 38px;
+      margin-left: 0;
+    }
+    .foot {
+      position: sticky;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      background: var(--canvas);
+      padding: 18px 0;
+      margin-top: 36px;
+      text-align: center;
+    }
+    .foot span {
+      grid-column: 1/-1;
+    }
+    .editing .toast {
+      bottom: 132px;
+    }
+    .welcome {
+      margin: 26px 0;
+      padding: 22px 18px;
+      gap: 20px;
+    }
+    .welcome p {
+      width: 100%;
+      font-size: 16px;
+    }
+    .welcome .actions {
+      align-items: start;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .welcome .actions button.ngx-button {
+      max-width: 55%;
+      padding-inline: 10px;
+    }
+  }
+}

@@ -1,4 +1,24 @@
-# Dashboard<br><sup>MFE User Journey - Learner</sup>
+# Learner dashboard
+
+Angular 21 remote for the [Dashboard journey](https://www.figma.com/design/v0kXPnSMndXtWj4t5h24c0/?node-id=3-2933).
+The shell provides navigation and the active Academy or Rewind theme.
+The standalone entry renders the dashboard directly in Academy light.
+Both federation entries use the same component. The route is `/dashboard/overview`.
+
+## Mock data and behavior
+
+The starting view represents a returning learner. Choose **Edit layout → Layout options**
+to see Getting started, the widget collection, layout import/export, restore or clear.
+Use drag handles or arrow buttons to reorder. Changes stay in a draft until Save layout.
+Clearing a dashboard keeps tasks, notes and learning history. A successful layout
+import changes the draft only. The version 1 JSON format carries widget type, order,
+width and optional session duration. It excludes learner content and account IDs.
+
+The dashboard uses local example progress, lab and assessment rows, activity and bookmarks.
+Links lead to the corresponding journey or history until resource IDs are available.
+Browser storage keeps layout, tasks, goal and notes under the active profile UUID or
+the standalone preview key. Content is local to this browser. The timer runs while
+the widget is mounted. No learner API writes occur. See the [service plan](docs/dashboard-services.md).
 
 ## Build toolchain compatibility
 
@@ -11,16 +31,10 @@ removing these pins after an upstream fix.
 Regenerate the lockfile with CI's Node 22/npm 10, then verify with `npm ci`;
 npm 11 can omit optional peer entries required by npm 10.
 
-<img src="https://github.com/Ngx-Workshop/.github/blob/main/readme-assets/angular-gradient-wordmark.gif?raw=true" height="132" alt="Angular Logo" /> <img src="https://github.com/Ngx-Workshop/.github/blob/main/readme-assets/module-federation-logo.svg?raw=true" height="132" style="max-width: 100%;height: 132px;" alt="Module Federation" />
-
-Angular micro-frontend (remote) for the **Learner Dashboard** user journey in the NGX Workshop ecosystem.
-
-Angular 21 standalone micro-frontend that exposes a dashboard experience as a Module Federation remote for NGX Workshop. It ships a dynamic widget orchestrator (drag-drop grid, lazy-loaded widgets, inter-widget event bus) and exposes both the shell component and route config under the remote name `ngx-seed-mfe`.
-
 ## Getting Started
 
-- Prereqs: Node 20+ and npm.
-- Install: `npm install`
+- Prereqs: Node 22 and npm 10.
+- Install: `npm ci`
 - Develop: `npm start` (serves on http://localhost:4201 with `remoteEntry.js`)
 - Dev bundle (watch + static server): `npm run dev:bundle`
 - Tests: `npm test`
@@ -46,37 +60,10 @@ Consume either the routed entry (`./Routes`) or the standalone component (`./Com
 }
 ```
 
-## Architectural Overview
+## Implementation
 
-- **Entry & Bootstrap**: [src/bootstrap.ts](src/bootstrap.ts#L1-L6) bootstraps the standalone App with providers from [src/app/app.config.ts](src/app/app.config.ts#L1-L17) (HTTP client, animations, zoneless CD).
-- **App Shell**: [src/app/app.ts](src/app/app.ts#L1-L55) hosts the router/animations and wires the NGX user metadata service for auth/user context. Routes are defined in [src/app/app.routes.ts](src/app/app.routes.ts#L1-L13).
-- **Module Federation**: [webpack.config.js](webpack.config.js#L1-L48) registers the remote as `ngx-seed-mfe`, exposing `./Component` and `./Routes`, sharing Angular, Material, RxJS, and the user metadata lib.
-- **Widget Orchestrator Library**: exported via [src/app/widget-orchestrator/index.ts](src/app/widget-orchestrator/index.ts#L1-L24) and used by the demo dashboard.
-  - Registry: [services/widget-registry.service.ts](src/app/widget-orchestrator/services/widget-registry.service.ts#L1-L132) validates/organizes widget definitions, categories, and lazy loading.
-  - Orchestrator: [services/widget-orchestrator.service.ts](src/app/widget-orchestrator/services/widget-orchestrator.service.ts#L1-L191) owns widget lifecycle (create/load/destroy), configuration and data updates, and an event bus for inter-widget communication.
-  - Dashboard UI: [components/widget-dashboard.component.ts](src/app/widget-orchestrator/components/widget-dashboard.component.ts#L1-L120) renders a drag-drop, resizable grid with menus to add/save/export layouts and grid helpers for snapping.
-  - Container: [components/widget-container.component.ts](src/app/widget-orchestrator/components/widget-container.component.ts#L1-L130) provides per-widget chrome, actions (refresh/configure/remove), and error/loading boundaries before hosting the dynamic component instance.
-  - Contracts: [interfaces/widget.interface.ts](src/app/widget-orchestrator/interfaces/widget.interface.ts#L1-L93) describe widget config, layout, appearance, data sources, permissions, and lifecycle hooks.
-- **Sample Widgets**: See [src/app/widgets](src/app/widgets) for example implementations (graph, todo, tests info) used by the demo dashboard.
-
-## Notes
-
-- The released design system `21.0.11` owns scoped dashboard colors, typography,
-  Material adapters and marked menu panels. Standalone bootstrap includes its
-  document theme; federated routes inherit the host's selected family.
-- Add Widget and Retry retain native Material command behavior with `ngxButton`
-  and motion disabled. Icon/menu buttons remain Material controls: the published
-  directive requires `MatButton`, not icon-button or menu-item implementations.
-- Dynamic widget cards, loading/error boundaries and drag/resize placeholders
-  retain their existing DOM, keyed instances, geometry and persistence. Static
-  `NgxPanel` is not an equivalent for a lazy-loaded, resizable widget container.
-- `NgxActionBar` requires a visible heading and introduces sticky/reflow behavior;
-  it is not a drop-in equivalent for the existing compact icon toolbar/grid.
-  Material toolbar and menus keep their keyboard interaction and overlay lifetime.
-- Guarded standalone runtime diagnosis rendered the root outlet but no widget
-  dashboard at `/`. The unchanged standalone configuration does not provide its
-  router; the exposed host route is `overview` with the existing nested content.
-  This is a source-characterized validation gap, not a mounted federation pass.
-
-- Default dev server runs on port 4201; `publicHost` is set accordingly in [angular.json](angular.json#L40-L52).
-- The orchestrator relies on Angular CDK drag-drop and Material components; these are shared/singleton via federation to avoid version drift across hosts/remotes.
+- `DashboardPage` and `DashboardStore` coordinate responsive layout, edit and recovery states.
+- `WidgetComponent`, `FlightComponent` and `FocusTimer` render the widgets and local Figma artwork.
+- `SheetComponent` contains the widget library, settings and file review dialogs.
+- Design-system 21.0.13 supplies theme tokens and button primitives. Angular Material and CDK provide checkboxes, menus and reordering.
+- Keep the `dashboard/` artwork directory beside `remoteEntry.js` in the [static deployment](docs/static-deployment.md).
