@@ -1,244 +1,268 @@
-<main [class.editing]="vm.editing()">
-  @if (empty()) {
-    <div class="eyebrow">My dashboard　 /　 {{ vm.welcome() ? 'Welcome' : 'Layout' }}</div>
-    <h1>{{ vm.welcome() ? 'Make this space yours' : 'Your dashboard is empty' }}</h1>
-    <section class="panel band welcome">
-      <h2>{{ vm.welcome() ? 'Start with a learning plan' : 'Choose your widgets' }}</h2>
-      <p>
-        {{
-          vm.welcome()
-            ? 'Get seven widgets for lessons, tasks and practice. You can change the layout
-      whenever you like.'
-            : 'Add widgets one at a time or restore the suggested layout.'
-        }}
-      </p>
-      <div class="actions">
-        <button mat-flat-button ngxButton motion="none" (click)="vm.restore()">
-          {{ vm.welcome() ? 'Use suggested layout' : 'Restore default' }}
-        </button>
-        <button class="link" (click)="vm.browse()">Browse widgets →</button>
-      </div>
-      <ngx-flight [welcome]="true" />
+<main [class.editing]="vm.editing()" [attr.aria-busy]="vm.loading() || vm.saving()">
+  @if (vm.loading()) {
+    <p role="status">Loading your dashboard…</p>
+  } @else if (vm.failed()) {
+    <section class="panel">
+      <h2>Dashboard unavailable</h2>
+      <button class="link" (click)="vm.load()">Try again</button>
     </section>
-    <h2>{{ vm.welcome() ? 'What would you like to do first?' : 'Keep learning' }}</h2>
-    <div class="grid">
-      @for (link of starters; track link.href) {
-        <a [href]="link.href" class="panel starter"
-          ><mat-icon class="badge">{{ link.icon }}</mat-icon>
-          <h3>{{ link.label }} <span>→</span></h3></a
-        >
-      }
-    </div>
   } @else {
-    <header>
-      <div>
-        @if (!vm.collection()) {
-          <div class="eyebrow desktop">
-            {{ vm.editing() ? 'My dashboard　 /　 Customize' : date + '　 /　 This week' }}
+    <div [attr.inert]="vm.saving() ? '' : null">
+      @if (empty()) {
+        <div class="eyebrow">My dashboard　 /　 {{ vm.welcome() ? 'Welcome' : 'Layout' }}</div>
+        <h1>{{ vm.welcome() ? 'Make this space yours' : 'Your dashboard is empty' }}</h1>
+        <section class="panel band welcome">
+          <h2>{{ vm.welcome() ? 'Start with a learning plan' : 'Choose your widgets' }}</h2>
+          <p>
+            {{
+              vm.welcome()
+                ? 'Get seven widgets for lessons, tasks and practice. You can change the layout
+      whenever you like.'
+                : 'Add widgets one at a time or restore the suggested layout.'
+            }}
+          </p>
+          <div class="actions">
+            <button mat-flat-button ngxButton motion="none" (click)="vm.restore()">
+              {{ vm.welcome() ? 'Use suggested layout' : 'Restore default' }}
+            </button>
+            <button class="link" (click)="vm.browse()">Browse widgets →</button>
           </div>
-        }
-        <h1>
-          {{ vm.collection() ? 'Widget collection' : vm.editing() ? 'Edit layout' : 'My dashboard' }}
-        </h1>
-      </div>
-      <div class="actions">
-        @if (vm.collection()) {
-          <button
-            mat-stroked-button
-            ngxButton
-            surface="outline"
-            motion="none"
-            (click)="vm.collection.set(false)"
-          >
-            Back to dashboard
-          </button>
-        } @else if (vm.editing()) {
-          <button class="link cancel desktop" (click)="vm.cancel()">Cancel</button>
-          <button
-            mat-stroked-button
-            ngxButton
-            surface="outline"
-            motion="none"
-            class="desktop"
-            (click)="vm.browse()"
-          >
-            Add widget
-          </button>
-          <button class="link mobile" (click)="vm.browse()">+ Add widget</button>
-          <button
-            mat-flat-button
-            ngxButton
-            motion="none"
-            class="desktop save"
-            [disabled]="!vm.changed()"
-            (click)="vm.save()"
-          >
-            Save layout
-          </button>
-          <button class="icon options" aria-label="Layout options" [matMenuTriggerFor]="options">
-            <mat-icon>more_vert</mat-icon>
-          </button>
-        } @else {
-          <button
-            mat-stroked-button
-            ngxButton
-            surface="outline"
-            motion="none"
-            class="desktop"
-            (click)="vm.edit()"
-          >
-            Edit layout
-          </button>
-          <button class="link mobile" (click)="vm.edit()">Edit layout</button>
-          <button mat-flat-button ngxButton motion="none" class="desktop add" (click)="vm.browse()">
-            Add widget
-          </button>
-        }
-      </div>
-    </header>
-    @if (vm.editing()) {
-      <div class="hint">
-        <span class="desktop">Drag widgets to arrange them or use the arrow controls.</span>
-        <span class="mobile">Drag a handle or use the arrows to reorder.</span>
-        <strong class="desktop">{{ vm.changed() ? 'Unsaved changes' : 'No changes yet' }}</strong>
-      </div>
-    }
-    <div
-      class="grid"
-      cdkDropList
-      cdkDropListOrientation="mixed"
-      [cdkDropListDisabled]="!vm.editing()"
-      (cdkDropListDropped)="vm.move($event.previousIndex, $event.currentIndex)"
-    >
-      @for (item of items(); track item.id; let index = $index) {
-        <div class="tile" [class.wide]="item.wide" cdkDrag cdkDragPreviewContainer="parent">
-          @if (vm.editing()) {
-            <div class="bar">
-              <span cdkDragHandle class="grip"><mat-icon>drag_indicator</mat-icon></span>
-              <span class="desktop">{{ item.wide ? 'Wide' : 'Standard' }}</span>
-              <strong class="mobile">{{ vm.name(item) }}</strong>
+          <ngx-flight [welcome]="true" />
+        </section>
+        <h2>{{ vm.welcome() ? 'What would you like to do first?' : 'Keep learning' }}</h2>
+        <div class="grid">
+          @for (link of starters; track link.href) {
+            <a [href]="link.href" class="panel starter"
+              ><mat-icon class="badge">{{ link.icon }}</mat-icon>
+              <h3>{{ link.label }} <span>→</span></h3></a
+            >
+          }
+        </div>
+      } @else {
+        <header>
+          <div>
+            @if (!vm.collection()) {
+              <div class="eyebrow desktop">
+                {{ vm.editing() ? 'My dashboard　 /　 Customize' : date + '　 /　 This week' }}
+              </div>
+            }
+            <h1>
+              {{ vm.collection() ? 'Widget collection' : vm.editing() ? 'Edit layout' : 'My dashboard' }}
+            </h1>
+          </div>
+          <div class="actions">
+            @if (vm.collection()) {
               <button
-                class="icon"
-                [attr.aria-label]="'Move ' + vm.name(item) + ' earlier'"
-                [disabled]="$first"
-                (click)="vm.move(index, index - 1)"
+                mat-stroked-button
+                ngxButton
+                surface="outline"
+                motion="none"
+                (click)="vm.collection.set(false)"
               >
-                <mat-icon>arrow_back</mat-icon>
+                Back to dashboard
               </button>
+            } @else if (vm.editing()) {
+              <button class="link cancel desktop" (click)="vm.cancel()">Cancel</button>
               <button
-                class="icon"
-                [attr.aria-label]="'Move ' + vm.name(item) + ' later'"
-                [disabled]="$last"
-                (click)="vm.move(index, index + 1)"
+                mat-stroked-button
+                ngxButton
+                surface="outline"
+                motion="none"
+                class="desktop"
+                (click)="vm.browse()"
               >
-                <mat-icon>arrow_forward</mat-icon>
+                Add widget
               </button>
+              <button class="link mobile" (click)="vm.browse()">+ Add widget</button>
               <button
-                class="icon desktop"
-                [attr.aria-label]="'Resize ' + vm.name(item)"
-                (click)="vm.resize(item)"
+                mat-flat-button
+                ngxButton
+                motion="none"
+                class="desktop save"
+                [disabled]="!vm.changed()"
+                (click)="vm.save()"
               >
-                <mat-icon>{{ item.wide ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+                Save layout
               </button>
-              <button
-                class="icon"
-                [attr.aria-label]="vm.name(item) + ' actions'"
-                [matMenuTriggerFor]="menu"
-              >
+              <button class="icon options" aria-label="Layout options" [matMenuTriggerFor]="options">
                 <mat-icon>more_vert</mat-icon>
               </button>
+            } @else {
+              <button
+                mat-stroked-button
+                ngxButton
+                surface="outline"
+                motion="none"
+                class="desktop"
+                (click)="vm.edit()"
+              >
+                Edit layout
+              </button>
+              <button class="link mobile" (click)="vm.edit()">Edit layout</button>
+              <button mat-flat-button ngxButton motion="none" class="desktop add" (click)="vm.browse()">
+                Add widget
+              </button>
+            }
+          </div>
+        </header>
+        @if (vm.editing()) {
+          <div class="hint">
+            <span class="desktop">Drag widgets to arrange them or use the arrow controls.</span>
+            <span class="mobile">Drag a handle or use the arrows to reorder.</span>
+            <strong class="desktop">{{ vm.changed() ? 'Unsaved changes' : 'No changes yet' }}</strong>
+          </div>
+        }
+        <div
+          class="grid"
+          cdkDropList
+          cdkDropListOrientation="mixed"
+          [cdkDropListDisabled]="!vm.editing()"
+          (cdkDropListDropped)="vm.move($event.previousIndex, $event.currentIndex)"
+        >
+          @for (item of items(); track item.id; let index = $index) {
+            <div class="tile" [class.wide]="item.wide" cdkDrag cdkDragPreviewContainer="parent">
+              @if (vm.editing()) {
+                <div class="bar">
+                  <span cdkDragHandle class="grip"><mat-icon>drag_indicator</mat-icon></span>
+                  <span class="desktop">{{ item.wide ? 'Wide' : 'Standard' }}</span>
+                  <strong class="mobile">{{ vm.name(item) }}</strong>
+                  <button
+                    class="icon"
+                    [attr.aria-label]="'Move ' + vm.name(item) + ' earlier'"
+                    [disabled]="$first"
+                    (click)="vm.move(index, index - 1)"
+                  >
+                    <mat-icon>arrow_back</mat-icon>
+                  </button>
+                  <button
+                    class="icon"
+                    [attr.aria-label]="'Move ' + vm.name(item) + ' later'"
+                    [disabled]="$last"
+                    (click)="vm.move(index, index + 1)"
+                  >
+                    <mat-icon>arrow_forward</mat-icon>
+                  </button>
+                  <button
+                    class="icon desktop"
+                    [attr.aria-label]="'Resize ' + vm.name(item)"
+                    (click)="vm.resize(item)"
+                  >
+                    <mat-icon>{{ item.wide ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+                  </button>
+                  <button
+                    class="icon"
+                    [attr.aria-label]="vm.name(item) + ' actions'"
+                    [matMenuTriggerFor]="menu"
+                  >
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                </div>
+              }
+              <ngx-widget
+                [item]="item"
+                [attr.inert]="vm.editing() || vm.collection() ? '' : null"
+                (manage)="actions(item)"
+                [menu]="menu"
+              />
+              <mat-menu #menu="matMenu" class="ngx-design-system-overlay dashboard-menu">
+                <div class="menu-label">{{ vm.name(item) }}</div>
+                @if (!$first) {
+                  <button mat-menu-item (click)="vm.move(index, index - 1)">
+                    <mat-icon>arrow_back</mat-icon>Move left
+                  </button>
+                }
+                @if (!$last) {
+                  <button mat-menu-item (click)="vm.move(index, index + 1)">
+                    <mat-icon>arrow_forward</mat-icon>Move right
+                  </button>
+                }
+                <button mat-menu-item (click)="vm.resize(item)">
+                  <mat-icon>fullscreen</mat-icon>Resize to {{ item.wide ? 'standard' : 'wide' }}
+                </button>
+                @if (item.kind === 'tasks') {
+                  <button mat-menu-item [disabled]="vm.full()" (click)="vm.duplicate(item)">
+                    <mat-icon>content_copy</mat-icon>Duplicate widget
+                  </button>
+                }
+                <button mat-menu-item (click)="vm.open('export', item)">
+                  <mat-icon>download</mat-icon>Export widget
+                </button>
+                <button mat-menu-item (click)="vm.remove(item)">
+                  <mat-icon>delete_outline</mat-icon>Remove widget
+                </button>
+              </mat-menu>
             </div>
+          } @empty {
+            <button class="panel placeholder" (click)="vm.browse()">+ Add widget</button>
           }
-          <ngx-widget
-            [item]="item"
-            [attr.inert]="vm.editing() || vm.collection() ? '' : null"
-            (manage)="actions(item)"
-            [menu]="menu"
-          />
-          <mat-menu #menu="matMenu" class="ngx-design-system-overlay dashboard-menu">
-            <div class="menu-label">{{ vm.name(item) }}</div>
-            @if (!$first) {
-              <button mat-menu-item (click)="vm.move(index, index - 1)">
-                <mat-icon>arrow_back</mat-icon>Move left
-              </button>
-            }
-            @if (!$last) {
-              <button mat-menu-item (click)="vm.move(index, index + 1)">
-                <mat-icon>arrow_forward</mat-icon>Move right
-              </button>
-            }
-            <button mat-menu-item (click)="vm.resize(item)">
-              <mat-icon>fullscreen</mat-icon>Resize to {{ item.wide ? 'standard' : 'wide' }}
-            </button>
-            @if (item.kind === 'tasks') {
-              <button mat-menu-item [disabled]="vm.full()" (click)="vm.duplicate(item)">
-                <mat-icon>content_copy</mat-icon>Duplicate widget
-              </button>
-            }
-            <button mat-menu-item (click)="vm.open('export', item)">
-              <mat-icon>download</mat-icon>Export widget
-            </button>
-            <button mat-menu-item (click)="vm.remove(item)">
-              <mat-icon>delete_outline</mat-icon>Remove widget
-            </button>
-          </mat-menu>
         </div>
-      } @empty {
-        <button class="panel placeholder" (click)="vm.browse()">+ Add widget</button>
+        @if (vm.editing()) {
+          <div class="mobile foot">
+            <button class="link" (click)="vm.cancel()">Cancel</button>
+            <button
+              mat-flat-button
+              ngxButton
+              motion="none"
+              [disabled]="!vm.changed()"
+              (click)="vm.save()"
+            >
+              Save layout
+            </button>
+            <span>{{ vm.changed() ? 'Unsaved changes' : 'No changes yet' }}</span>
+          </div>
+        }
       }
     </div>
-    @if (vm.editing()) {
-      <div class="mobile foot">
-        <button class="link" (click)="vm.cancel()">Cancel</button>
-        <button mat-flat-button ngxButton motion="none" [disabled]="!vm.changed()" (click)="vm.save()">
-          Save layout
-        </button>
-        <span>{{ vm.changed() ? 'Unsaved changes' : 'No changes yet' }}</span>
+    @if (vm.saving()) {
+      <div role="status" class="toast">Saving…</div>
+    }
+    @if (vm.problem() && !vm.sheet()) {
+      <div class="toast" role="alert">
+        {{ vm.problem() }}
+        @if (vm.conflict()) {
+          <button (click)="vm.reload()">Reload latest</button>
+        } @else if (vm.editing()) {
+          <button (click)="vm.save()">Retry save</button>
+        }
+        @if (!vm.conflict()) {
+          <button (click)="vm.problem.set('')" aria-label="Dismiss">×</button>
+        }
+      </div>
+    } @else if (vm.message()) {
+      <div class="toast" role="status">
+        {{ vm.message() }}
+        @if (vm.undoable()) {
+          <button (click)="vm.undo()">Undo</button>
+        }
+        <button (click)="vm.message.set('')" aria-label="Dismiss">×</button>
       </div>
     }
-  }
-  @if (vm.problem() && !vm.sheet()) {
-    <div class="toast" role="alert">
-      {{ vm.problem() }}
-      @if (vm.editing()) {
-        <button (click)="vm.save()">Retry save</button>
-      }
-      <button (click)="vm.problem.set('')" aria-label="Dismiss">×</button>
-    </div>
-  } @else if (vm.message()) {
-    <div class="toast" role="status">
-      {{ vm.message() }}
-      @if (vm.undoable()) {
-        <button (click)="vm.undo()">Undo</button>
-      }
-      <button (click)="vm.message.set('')" aria-label="Dismiss">×</button>
-    </div>
-  }
-  <mat-menu #options="matMenu" class="ngx-design-system-overlay dashboard-menu">
-    <div class="menu-label">Layout options</div>
-    <button mat-menu-item (click)="vm.browse()"><mat-icon>grid_view</mat-icon>Browse widgets</button>
-    <button mat-menu-item (click)="vm.open('reset')">
-      <mat-icon>restart_alt</mat-icon>Reset layout
-    </button>
-    <button mat-menu-item (click)="vm.open('export')">
-      <mat-icon>download</mat-icon>Export dashboard
-    </button>
-    <button mat-menu-item (click)="vm.open('import')">
-      <mat-icon>upload</mat-icon>Import dashboard
-    </button>
-    <button mat-menu-item (click)="vm.open('clear')">
-      <mat-icon>delete_outline</mat-icon>Clear all widgets
-    </button>
-    @if (!vm.changed()) {
-      <button mat-menu-item (click)="vm.finish(); vm.welcome.set(true)">
-        <mat-icon>school</mat-icon>Getting started
+    <mat-menu #options="matMenu" class="ngx-design-system-overlay dashboard-menu">
+      <div class="menu-label">Layout options</div>
+      <button mat-menu-item (click)="vm.browse()"><mat-icon>grid_view</mat-icon>Browse widgets</button>
+      <button mat-menu-item (click)="vm.open('reset')">
+        <mat-icon>restart_alt</mat-icon>Reset layout
       </button>
-      <button mat-menu-item (click)="vm.finish(); vm.collection.set(true)">
-        <mat-icon>widgets</mat-icon>Widget collection
+      <button mat-menu-item (click)="vm.open('export')">
+        <mat-icon>download</mat-icon>Export dashboard
       </button>
+      <button mat-menu-item (click)="vm.open('import')">
+        <mat-icon>upload</mat-icon>Import dashboard
+      </button>
+      <button mat-menu-item (click)="vm.open('clear')">
+        <mat-icon>delete_outline</mat-icon>Clear all widgets
+      </button>
+      @if (!vm.changed()) {
+        <button mat-menu-item (click)="vm.finish(); vm.welcome.set(true)">
+          <mat-icon>school</mat-icon>Getting started
+        </button>
+        <button mat-menu-item (click)="vm.finish(); vm.collection.set(true)">
+          <mat-icon>widgets</mat-icon>Widget collection
+        </button>
+      }
+    </mat-menu>
+    @if (vm.sheet()) {
+      <ngx-dashboard-sheet />
     }
-  </mat-menu>
-  @if (vm.sheet()) {
-    <ngx-dashboard-sheet />
   }
 </main>

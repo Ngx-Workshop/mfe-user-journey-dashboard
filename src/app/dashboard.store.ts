@@ -1,7 +1,19 @@
-import { computed, inject, Injectable, signal, effect } from '@angular/core';
+import { computed, inject, Injectable, signal, effect, DestroyRef } from '@angular/core';
 import { moveItemInArray } from '@angular/cdk/drag-drop';
-import { NgxUserMetadataService } from '@tmdjr/ngx-user-metadata';
-import { DashboardData, initialDashboard } from './dashboard.data';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { tap, catchError, EMPTY, finalize, Subject, switchMap } from 'rxjs';
+import { DashboardResponse, Group } from './generated/dashboard.contract';
+import { DashboardDto, BookmarkDto } from './generated/metadata';
+import {
+  DashboardData,
+  initialDashboard,
+  groupFor,
+  Mutation,
+  present,
+  savedDashboard,
+  unavailable,
+  zone,
+} from './dashboard.data';
 import { catalog, Dashboard, Kind, limit, suggested, Task, Tile, tile } from './dashboard.model';
 
 type Sheet =
@@ -20,8 +32,23 @@ type Sheet =
 @Injectable()
 export class DashboardStore {
   readonly source = inject(DashboardData);
-  readonly summary = this.source.summary;
-  private readonly owner = inject(NgxUserMetadataService).userMetadata()?.uuid ?? 'standalone';
+  private readonly destroy = inject(DestroyRef);
+  private readonly requests = new Subject<{ group?: Group; refreshOnly?: boolean }>();
+  private readonly response = signal<DashboardResponse | null>(null);
+  readonly summary = computed(() =>
+    present(
+      this.response() ?? {
+        state: { ...initialDashboard(), lists: [], zone: zone() },
+        days: Array<number>(7).fill(0),
+        unavailable: [],
+      }
+    )
+  );
+  readonly unavailable = computed(() => (this.response() ? unavailable(this.response()!) : []));
+  readonly loading = signal(true);
+  readonly failed = signal(false);
+  readonly saving = signal(false);
+  readonly conflict = signal(false);
   readonly saved = signal<Dashboard>(initialDashboard());
   private readonly draft = signal<Tile[] | null>(null);
   private copies: Record<string, Task[]> = {};
@@ -49,11 +76,58 @@ export class DashboardStore {
       const timer = window.setTimeout(() => this.message.set(''), 4000);
       cleanup(() => window.clearTimeout(timer));
     });
-    try {
-      this.saved.set(this.source.read(this.owner));
-    } catch {
-      this.problem.set('Could not open your saved dashboard. Showing the suggested layout.');
-    }
+    this.requests
+      .pipe(
+        switchMap(({ group, refreshOnly }) =>
+          this.source.read(group).pipe(
+            catchError(() => {
+              if (!refreshOnly) this.failed.set(true);
+              else this.problem.set('Could not refresh the widgets. Please try again.');
+              this.loading.set(false);
+              return EMPTY;
+            }),
+            tap((result) => {
+              const previous = this.response();
+              if (group && previous) {
+                this.response.set({
+                  ...previous,
+                  [group]: result[group],
+                  unavailable: [
+                    ...previous.unavailable.filter((g) => g !== group),
+                    ...result.unavailable,
+                  ],
+                });
+              } else {
+                this.response.set(
+                  refreshOnly && previous ? { ...result, state: previous.state } : result
+                );
+                if (!refreshOnly) {
+                  this.saved.set(savedDashboard(result.state));
+                  this.welcome.set(result.state.layout === null);
+                  this.conflict.set(false);
+                  this.problem.set('');
+                }
+              }
+              this.loading.set(false);
+            })
+          )
+        ),
+        takeUntilDestroyed(this.destroy)
+      )
+      .subscribe();
+    this.load();
+  }
+  load() {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.requests.next({});
+  }
+  retry(kind: Kind) {
+    this.requests.next({ group: groupFor(kind), refreshOnly: true });
+  }
+  reload() {
+    this.finish();
+    this.load();
   }
   open(sheet: Sheet, item: Tile | null = null) {
     this.active.set(item);
@@ -77,8 +151,9 @@ export class DashboardStore {
   finish(message = '') {
     this.sheet.set(null);
     this.draft.set(null);
+    this.welcome.set(this.response()?.state.layout === null);
     this.copies = {};
-    this.problem.set('');
+    if (!this.conflict()) this.problem.set('');
     this.notice(message);
   }
   private notice(text: string, undo: Tile[] | null = null) {
@@ -91,7 +166,7 @@ export class DashboardStore {
     this.notice(message, undo ? this.layout() : null);
     this.draft.set(items);
     this.sheet.set(null);
-    this.problem.set('');
+    if (!this.conflict()) this.problem.set('');
   }
   move(from: number, to: number) {
     const items = [...this.layout()];
@@ -130,7 +205,7 @@ export class DashboardStore {
   duplicate(item: Tile) {
     if (item.kind !== 'tasks' || this.full()) return;
     const id = crypto.randomUUID();
-    this.copies[id] = this.tasks(item.id).map((task) => ({ ...task }));
+    this.copies[id] = this.tasks(item.id).map((task) => ({ ...task, id: crypto.randomUUID() }));
     this.insert({ ...item, id }, this.layout().indexOf(item) + 1, 'To-do list duplicated');
   }
   remove(item: Tile) {
@@ -148,42 +223,55 @@ export class DashboardStore {
   }
   restore() {
     if (this.editing()) this.replace(suggested());
-    else if (this.persist({ ...this.saved(), layout: suggested() })) {
-      this.welcome.set(false);
-      this.finish('Suggested layout applied');
-    }
+    else this.persist('layout', { layout: suggested(), lists: [] }, 'Suggested layout applied');
   }
-  private persist(state: Dashboard) {
-    try {
-      this.source.write(this.owner, state);
-      this.saved.set(state);
-      this.problem.set('');
-      this.sheet.set(null);
-      return true;
-    } catch {
-      this.problem.set(
-        this.editing()
-          ? 'Layout could not be saved'
-          : 'Changes could not be saved. Check browser storage and try again.'
-      );
-      return false;
-    }
+  private persist(key: Mutation, changes: Partial<DashboardDto>, message: string) {
+    if (this.saving() || this.loading() || this.conflict()) return;
+    this.saving.set(true);
+    this.problem.set('');
+    this.source
+      .write(key, this.saved().revision, changes)
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.saving.set(false))
+      )
+      .subscribe({
+        next: (state) => {
+          this.response.update((r) => (r ? { ...r, state } : null));
+          this.saved.set(savedDashboard(state));
+          this.welcome.set(state.layout === null);
+          this.finish(message);
+          if (key === 'layout' || key === 'bookmarks') this.requests.next({ refreshOnly: true });
+        },
+        error: (err: { status?: number }) => {
+          this.conflict.set(err.status === 409);
+          this.problem.set(
+            this.conflict()
+              ? 'Another session changed your dashboard. Reload to discard your draft and see the latest version.'
+              : err.status === 400
+                ? 'Review your changes and try again.'
+                : key === 'layout'
+                  ? 'Layout could not be saved'
+                  : 'Changes could not be saved. Try again.'
+          );
+        },
+      });
   }
   save() {
     if (!this.changed()) return;
-    const lists = { ...this.saved().lists };
-    for (const item of this.layout()) if (this.copies[item.id]) lists[item.id] = this.copies[item.id];
-    if (this.persist({ ...this.saved(), layout: this.layout(), lists })) this.finish('Layout saved');
+    const lists = this.layout()
+      .filter((t) => this.copies[t.id])
+      .map((t) => ({ id: t.id, tasks: this.copies[t.id] }));
+    this.persist('layout', { layout: this.layout(), lists }, 'Layout saved');
   }
   setGoal(goal: number) {
-    if (this.persist({ ...this.saved(), goal })) this.notice('Weekly goal updated');
+    this.persist('goal', { goal, zone: zone() }, 'Weekly goal updated');
   }
   setNote(note: string) {
-    if (this.persist({ ...this.saved(), note })) this.notice('Note saved');
+    this.persist('note', { note }, 'Note saved');
   }
-  setTasks(id: string, tasks: Task[]) {
-    const state = this.saved();
-    return this.persist({ ...state, lists: { ...state.lists, [id]: tasks } });
+  private setTasks(id: string, tasks: Task[], message = '') {
+    this.persist('tasks', { lists: [{ id, tasks }] }, message);
   }
   toggleTask(id: string, index: number) {
     this.setTasks(
@@ -192,7 +280,25 @@ export class DashboardStore {
     );
   }
   addTask(id: string, title: string) {
-    if (title.trim() && this.setTasks(id, [{ title: title.trim(), done: false }, ...this.tasks(id)]))
-      this.notice('Task added');
+    if (title.trim())
+      this.setTasks(
+        id,
+        [{ id: crypto.randomUUID(), title: title.trim(), done: false }, ...this.tasks(id)],
+        'Task added'
+      );
+  }
+  marked(page: BookmarkDto) {
+    return this.saved().bookmarks.some(
+      (b) => b.pageId === page.pageId && b.workshopId === page.workshopId
+    );
+  }
+  toggleBookmark(page: BookmarkDto) {
+    const { workshopId, pageId } = page;
+    const remove = this.marked(page);
+    const bookmarks = this.saved().bookmarks.filter(
+      (b) => b.pageId !== pageId || b.workshopId !== workshopId
+    );
+    if (!remove) bookmarks.unshift({ workshopId, pageId });
+    this.persist('bookmarks', { bookmarks }, remove ? 'Bookmark removed' : 'Lesson bookmarked');
   }
 }

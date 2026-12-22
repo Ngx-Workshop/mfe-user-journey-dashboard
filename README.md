@@ -5,20 +5,19 @@ The shell provides navigation and the active Academy or Rewind theme.
 The standalone entry renders the dashboard directly in Academy light.
 Both federation entries use the same component. The route is `/dashboard/overview`.
 
-## Mock data and behavior
+## Learner data and behavior
 
-The starting view represents a returning learner. Choose **Edit layout → Layout options**
+First-time learners can apply the suggested layout or choose their own widgets. Choose **Edit layout → Layout options**
 to see Getting started, the widget collection, layout import/export, restore or clear.
 Use drag handles or arrow buttons to reorder. Changes stay in a draft until Save layout.
 Clearing a dashboard keeps tasks, notes and learning history. A successful layout
 import changes the draft only. The version 1 JSON format carries widget type, order,
 width and optional session duration. It excludes learner content and account IDs.
 
-The dashboard uses local example progress, lab and assessment rows, activity and bookmarks.
-Links lead to the corresponding journey or history until resource IDs are available.
-Browser storage keeps layout, tasks, goal and notes under the active profile UUID or
-the standalone preview key. Content is local to this browser. The timer runs while
-the widget is mounted. No learner API writes occur. See the [service plan](docs/dashboard-services.md).
+The authenticated dashboard API supplies progress, labs, assessments, activity and bookmarks.
+The server stores layout, tasks, goals and notes across devices. The focus timer runs
+while mounted. Local examples are never uploaded. Standalone development requires
+an authenticated gateway for `/api/dashboard`. See [dashboard services](docs/dashboard-services.md).
 
 ## Build toolchain compatibility
 

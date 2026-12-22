@@ -5,7 +5,7 @@
   (cancel)="close()"
   (click)="$event.target === modal && close()"
 >
-  <section>
+  <section [attr.inert]="vm.saving() ? '' : null">
     <button class="icon close" aria-label="Close" (click)="close()"><mat-icon>close</mat-icon></button>
     @switch (mode()) {
       @case ('library') {
@@ -168,6 +168,9 @@
             </div>
             →</a
           >
+          <button class="link" (click)="vm.toggleBookmark(row)">
+            Remove bookmark
+          </button>
         } @empty {
           <p>No bookmarks yet.</p>
         }
@@ -276,6 +279,9 @@
     }
     @if (vm.problem()) {
       <p role="alert">{{ vm.problem() }}</p>
+      @if (vm.conflict()) {
+        <button class="link" (click)="vm.reload()">Reload latest</button>
+      }
     }
   </section>
 </dialog>

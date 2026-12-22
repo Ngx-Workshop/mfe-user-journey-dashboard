@@ -16,11 +16,12 @@ export class App {
   readonly metadata = inject(NgxUserMetadataService);
   readonly page = viewChild(DashboardPage);
   canLeave() {
+    if (this.page()?.vm.saving()) return false;
     return !this.page()?.vm.changed() || window.confirm('Discard unsaved dashboard layout changes?');
   }
   @HostListener('window:beforeunload', ['$event'])
   protect(event: BeforeUnloadEvent) {
-    if (this.page()?.vm.changed()) {
+    if (this.page()?.vm.changed() || this.page()?.vm.saving()) {
       event.preventDefault();
       event.returnValue = true;
     }

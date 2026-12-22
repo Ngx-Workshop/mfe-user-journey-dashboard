@@ -46,12 +46,15 @@ export interface Tile {
   minutes?: number;
 }
 export interface Task {
+  id: string;
   title: string;
   done: boolean;
   subject?: string;
   due?: string;
 }
 export interface Dashboard {
+  revision: number;
+  bookmarks: { workshopId: string; pageId: string }[];
   layout: Tile[];
   lists: Record<string, Task[]>;
   goal: number;

@@ -1,145 +1,150 @@
-import { Injectable, signal } from '@angular/core';
-import { Dashboard, Kind, suggested, targets, readLayout, serialize } from './dashboard.model';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { DashboardResponse, Group, Lesson, Assessment, Lab } from './generated/dashboard.contract';
+import { BookmarkDto, DashboardDto } from './generated/metadata';
+import { Dashboard, Kind } from './dashboard.model';
 
 export const workshops = '/workshops/overview';
 export const labs = '/coding-labs/explore';
 export const assessments = '/take-assessment-test/overview';
+export const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+export type Mutation = 'layout' | 'tasks' | 'goal' | 'note' | 'bookmarks';
 export const initialDashboard = (): Dashboard => ({
-  layout: suggested(),
+  revision: 0,
+  layout: [],
+  lists: {},
+  note: '',
   goal: 100,
-  lists: {
-    tasks: [
-      { title: 'Review Angular inputs', done: false, subject: 'Angular', due: 'Today' },
-      { title: 'Finish the double lab', done: false, subject: 'Coding labs', due: 'Tomorrow' },
-      { title: 'Read about RxJS streams', done: true, subject: 'RxJS' },
-    ],
-  },
-  note: 'Use parentheses for events and square brackets for property bindings.',
+  bookmarks: [],
 });
-
-export interface Resource {
-  title: string;
-  detail: string;
-  href: string;
-}
-export interface Activity {
-  icon: string;
-  action: string;
-  title: string;
-  when: string;
-  href: string;
-}
-export interface Summary {
-  lesson: {
-    subject: string;
-    title: string;
-    workshop: string;
-    viewed: number;
-    total: number;
-    minutes: number;
-    href: string;
-    outline: string;
+export function savedDashboard(state: DashboardDto): Dashboard {
+  return {
+    ...state,
+    layout: state.layout ?? [],
+    lists: Object.fromEntries(state.lists.map((l) => [l.id, l.tasks])),
   };
-  days: number[];
-  subjects: { title: string; viewed: number; total: number }[];
-  labs: Resource[];
-  assessments: Resource[];
-  bookmarks: Resource[];
-  activity: Activity[];
 }
-
-export const sample: Summary = {
-  lesson: {
-    subject: 'Angular',
-    title: 'Templates & bindings',
-    workshop: 'Introduction to Angular',
-    viewed: 2,
-    total: 5,
-    minutes: 12,
-    href: workshops,
-    outline: workshops,
-  },
-  days: [15, 0, 25, 15, 20, 0, 0],
-  subjects: [
-    { title: 'Angular', viewed: 2, total: 5 },
-    { title: 'RxJS', viewed: 6, total: 6 },
-    { title: 'NestJS', viewed: 1, total: 4 },
-  ],
-  labs: [
-    { title: 'Double a number', detail: 'TypeScript   ·   Saved draft', href: '/coding-labs/history' },
-    { title: 'Build a route matcher', detail: '0 of 8 tests passed   ·   Retry', href: labs },
-  ],
-  assessments: [
-    { title: 'Rust starting point', detail: 'Unlock your first Rust workshop', href: assessments },
-    {
-      title: 'RxJS operators',
-      detail: '3 of 3 correct   ·   Passed',
-      href: '/take-assessment-test/history',
-    },
-  ],
-  bookmarks: [
-    { title: 'Component inputs', detail: 'Angular   ·   Lesson', href: workshops },
-    { title: 'Mapping streams', detail: 'RxJS   ·   Workshop', href: workshops },
-  ],
-  activity: [
-    {
-      icon: 'code',
-      action: 'Saved a draft',
-      title: 'Double a number',
-      when: 'Today',
-      href: '/coding-labs/history',
-    },
-    {
-      icon: 'book',
-      action: 'Viewed lesson 2',
-      title: 'Your first component',
-      when: 'Yesterday',
-      href: workshops,
-    },
-    {
-      icon: 'assignment',
-      action: 'Passed assessment',
-      title: 'RxJS operators',
-      when: 'Dec 16',
-      href: '/take-assessment-test/history',
-    },
-  ],
+const sections: Record<Group, Kind[]> = {
+  learning: ['lesson', 'subjects', 'bookmarks'],
+  labs: ['labs'],
+  assessments: ['assessments'],
 };
-
-// Replace this adapter when the authenticated dashboard endpoints are available.
+export const unavailable = (response: DashboardResponse) => [
+  ...response.unavailable.flatMap((k) => sections[k]),
+  ...(response.unavailable.length === 3 ? ['activity' as const] : []),
+];
+export function groupFor(kind: Kind) {
+  return (Object.keys(sections) as Group[]).find((g) => sections[g].includes(kind));
+}
+const lessonUrl = (l: BookmarkDto) =>
+  workshops + '?' + new URLSearchParams({ workshop: l.workshopId, page: l.pageId });
+const assessmentUrl = (a: Assessment) =>
+  a.status === 'completed' && !a.questionCount
+    ? '/take-assessment-test/history'
+    : '/take-assessment-test/' +
+      (a.attemptId
+        ? (a.status === 'completed' ? 'results/' : 'attempts/') + encodeURIComponent(a.attemptId)
+        : 'subjects/' + encodeURIComponent(a.subject));
+const labUrl = (l: Lab) =>
+  !l.published
+    ? '/coding-labs/history'
+    : l.status === 'completed'
+      ? '/coding-labs/results/' + encodeURIComponent(l.id)
+      : '/coding-labs/attempts/' + encodeURIComponent(l.id);
+function activity(lessons: Lesson[], attempts: Lab[], results: Assessment[]) {
+  const events = [
+    ...lessons.map((l) => ({
+      icon: 'book',
+      action: 'Viewed lesson',
+      title: l.title,
+      href: lessonUrl(l),
+      at: l.viewedAt,
+    })),
+    ...attempts.map((l) => ({
+      icon: 'code',
+      action: l.status === 'completed' ? 'Submitted a lab' : 'Saved a draft',
+      title: l.title,
+      href: labUrl(l),
+      at: l.updatedAt,
+    })),
+    ...results
+      .filter((a) => a.status === 'completed')
+      .map((a) => ({
+        icon: 'assignment',
+        action: a.passed ? 'Passed assessment' : 'Took assessment',
+        title: a.name,
+        href: assessmentUrl(a),
+        at: a.lastUpdated,
+      })),
+  ];
+  const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+  return events
+    .filter((e) => e.at && Number.isFinite(Date.parse(e.at)))
+    .sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!))
+    .slice(0, 3)
+    .map((e) => ({ ...e, when: date.format(Date.parse(e.at!)) }));
+}
+export function present(response: DashboardResponse) {
+  const { learning, labs: attempts = [], assessments: results = [] } = response;
+  const l = learning?.lesson;
+  return {
+    lesson: l
+      ? {
+          ...l,
+          minutes: l.estimatedMinutes,
+          href: lessonUrl(l),
+          outline: workshops + '?workshop=' + encodeURIComponent(l.workshopId),
+        }
+      : null,
+    subjects: learning?.subjects ?? [],
+    days: response.days,
+    bookmarks: (learning?.bookmarks ?? []).map((b) => ({
+      workshopId: b.workshopId,
+      pageId: b.pageId,
+      title: b.title || 'Lesson unavailable',
+      detail: b.subject ? b.subject + ' · Lesson' : 'Archived or locked',
+      href: b.title ? lessonUrl(b) : workshops,
+    })),
+    labs: attempts.map((a) => ({
+      title: a.title,
+      href: labUrl(a),
+      detail: !a.published
+        ? 'Archived · View history'
+        : a.status === 'completed'
+          ? (a.passedTests ?? 0) +
+            ' of ' +
+            (a.totalTests ?? 0) +
+            ' samples passed · ' +
+            (a.passed ? 'Passed' : 'Retry')
+          : (a.language ? a.language + ' · ' : '') + 'Saved draft',
+    })),
+    assessments: results.map((a) => ({
+      title: a.name,
+      href: assessmentUrl(a),
+      detail:
+        a.status === 'completed'
+          ? !a.questionCount
+            ? 'Archived · View history'
+            : a.score + ' of ' + a.questionCount + ' correct · ' + (a.passed ? 'Passed' : 'Review')
+          : a.sectionTitle + ' · ' + (a.status === 'available' ? 'Available' : 'In progress'),
+    })),
+    activity: activity(learning?.recent ?? [], attempts, results),
+  };
+}
 @Injectable()
 export class DashboardData {
-  readonly summary = signal<Summary>(sample);
-  readonly unavailable = signal<Kind[]>([]);
-  retry(kind: Kind) {
-    this.unavailable.update((items) => items.filter((item) => item !== kind));
+  private readonly http = inject(HttpClient);
+  read(group?: Group) {
+    return this.http.get<DashboardResponse>('/api/dashboard', {
+      withCredentials: true,
+      params: { zone: zone(), ...(group ? { group } : {}) },
+    });
   }
-  read(owner: string): Dashboard {
-    const raw = localStorage.getItem('ngx.dashboard.v1.' + owner);
-    if (!raw) return initialDashboard();
-    const state: Dashboard = JSON.parse(raw);
-    if (
-      !Array.isArray(state?.layout) ||
-      !state.lists ||
-      typeof state.lists !== 'object' ||
-      !targets.includes(state.goal) ||
-      typeof state.note !== 'string' ||
-      new Set(state.layout.map((item) => item.id)).size !== state.layout.length ||
-      state.layout.some(
-        (item) => item.id !== item.kind && (item.kind !== 'tasks' || !/^[-a-f0-9]{36}$/.test(item.id))
-      ) ||
-      Object.values(state.lists).some(
-        (tasks) =>
-          !Array.isArray(tasks) ||
-          tasks.some((t) => typeof t?.title !== 'string' || typeof t.done !== 'boolean')
-      )
-    )
-      throw Error('Invalid local data');
-    // Validate the widget types and options while preserving local list identities.
-    readLayout(serialize(state.layout));
-    return state;
-  }
-  write(owner: string, value: Dashboard) {
-    localStorage.setItem('ngx.dashboard.v1.' + owner, JSON.stringify(value));
+  write(key: Mutation, revision: number, changes: Partial<DashboardDto>) {
+    return this.http.put<DashboardDto>(
+      '/api/dashboard/' + key,
+      { ...changes, revision },
+      { withCredentials: true }
+    );
   }
 }

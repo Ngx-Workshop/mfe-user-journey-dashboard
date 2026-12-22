@@ -1,38 +1,41 @@
-# Dashboard data and service plan
+# Dashboard data and services
 
-The [dashboard designs](https://www.figma.com/design/v0kXPnSMndXtWj4t5h24c0/?node-id=3-2933) show ten widgets.
-The Angular remote currently uses [DashboardData](../src/app/dashboard.data.ts) for example data and browser storage. Only the signed-in profile identifier comes from the shell. None of the proposed endpoints below are called by this implementation.
+The [dashboard](https://www.figma.com/design/v0kXPnSMndXtWj4t5h24c0/?node-id=3-2933) uses the signed-in learner's session for all ten widgets. [DashboardData](../src/app/dashboard.data.ts) calls the beta gateway. No example content is imported from local storage.
 
-## Proposed service changes
+## Browser contract
 
-| Repository | Change | Needed by the dashboard |
+The beta edge strips `/api` and sends dashboard requests to `service-bff-ngx-workshop` on port 3002. The session determines the owner. Clients never send a user ID.
+
+| Method and path | Request | Response |
 | --- | --- | --- |
-| `service-bff-ngx-workshop` | Add an authenticated dashboard controller and aggregate read model. The current app controller exposes MFE discovery. | Compose the learner's visible widgets with bounded parallel reads. Return partial results and per-widget failures so a failed assessment request can be retried independently. |
-| `service-user-metadata` | Add per-user dashboard preferences, ordered widget instances and sizes, timer duration, goal and time zone. Add private task lists, notes and bookmarks with stable IDs. | Save and restore layouts across devices. Keep content independent of placement. Removing a card must preserve the underlying records. A duplicate task list gets its own ID and initial copy. |
-| `service-user-metadata` | Extend workshop progress and coding-lab attempt summaries with last activity timestamps and resume targets. | Continue learning, subject progress, recent activity and coding labs. Reuse viewed pages, page counts, eligible workshops, attempt status and saved revisions. |
-| `service-document` | Supply published lesson duration estimates and resolve live titles for bookmarked or resumed content. | Display the lesson title, parent workshop, estimated minutes and correct outline or reader destination. Indicate archived content. |
-| `service-coding-labs` | Reuse published lab reads. Add a batch projection for visible lab IDs and versions if the catalog lacks language or title fields. | Join learner attempts to published titles, language and retry eligibility. Expose public test totals only. |
-| `service-assessment-test` | Reuse learner catalog and history. Supply a compact next-action and result projection where missing. | Identify an eligible subject to unlock, in-progress attempts and recent scores. Include subject, test and attempt IDs for routing. |
-| New `service-learning-activity` | Record deduplicated activity events and active study intervals. Return a time-ordered feed and daily minute totals. | Weekly goal, recent activity and optional focus session history. This can start as a module of `service-user-metadata` if separate deployment is unnecessary. |
+| GET /api/dashboard | Optional IANA `zone` and optional `group` of learning, labs or assessments | State, seven daily minute totals, requested projections and an array of unavailable groups |
+| PUT /api/dashboard/layout | Revision, ordered layout and lists for new copies | Updated dashboard state |
+| PUT /api/dashboard/tasks | Revision and changed lists with stable task IDs | Updated state, including hidden lists |
+| PUT /api/dashboard/note | Revision and up to 1,200 characters of text | Updated state |
+| PUT /api/dashboard/bookmarks | Revision and workshop/page ID pairs | Updated state |
+| PUT /api/dashboard/goal | Revision, weekly target and IANA zone | Updated state |
+| POST /api/dashboard/activity | UUID event ID, end time in epoch milliseconds and 1–60 active seconds | 204, safe to repeat with the same ID |
 
-No new authentication or navigation service is needed. Use the existing authenticated session and shell rail. The focus countdown itself runs locally.
+A null layout is a first visit. An empty array means the learner cleared the layout. Layout imports and exports carry presentation settings only. A save increments the current revision. A stale write returns 409 and keeps the draft visible until the learner explicitly reloads. A network failure allows retry. Changing account destroys the scoped store and cancels subscriptions.
 
-## What already exists
+## Data ownership
 
-These controller paths are relative to the owning services. Preserve the existing public gateway prefixes.
+| Owner | Responsibility |
+| --- | --- |
+| service-user-metadata | Stores layout, goals, timer settings, private content and intervals. Supplies progress for eligible lessons and a code-free lab summary. |
+| service-bff-ngx-workshop | Composes visible widgets, handles group retries and projects only display fields and route IDs. |
+| service-document | Existing published workshop and reading APIs provide titles, parent workshops and content used by the progress service for estimates. |
+| service-coding-labs | Existing published catalog and version reads supply availability and language. Only public sample counts and the overall grade appear in the dashboard. |
+| service-assessment-test | Existing learner catalog and history supply eligible tests, current attempts and results. The BFF omits answers. |
+| mfe-shell-workshop | One activity clock across focused lesson, lab and assessment routes. Pauses on blur or hidden tabs and after one minute without input. The local focus timer never reports additional minutes. |
+| mfe-user-journey-workshops | A rendered active lesson sends the existing seen command on revisits. Completed retakes remain read-only. |
 
-| Owner | Existing reads | Use |
-| --- | --- | --- |
-| User metadata | `GET user-metadata/workshop-progress` | Sections, eligible workshops, viewed page IDs, page totals and ordered journey entries. Count lessons separately from graded assignments. |
-| User metadata | `GET user-metadata/coding-lab-attempts` | Owned lab attempts. Select the latest open draft or retry candidate. Exclude solution code from summaries. |
-| Coding labs | `GET published-labs` and `GET published-labs/:labId` | Published challenge metadata. |
-| Assessments | `GET assessment-test/learner/catalog` and `GET assessment-test/learner/history` | Eligible assessments and owned attempts. |
-| Documents | `GET workshop/workshops` and `GET workshop/:objectId` | Resolve accessible workshop and lesson metadata. |
+Activity storage lives in user metadata. It merges overlapping intervals, splits them at local midnight and reports Monday–Sunday minutes. Raw intervals expire after ten days. This is best-effort study time and excludes offline history. Recent activity combines the latest visit per lesson and latest record per attempt. Repeated visits and saves update the corresponding entry. Existing progress has no historic visit times to backfill. Reading minutes are estimated from content at 200 words per minute when a visit is recorded.
 
-## Suggested delivery order
+## Delivery and verification
 
-1. Add versioned layout persistence and private content in user metadata. Provide `GET /api/dashboard` and `PUT /api/dashboard/layout` through the BFF. Derive the user from the authenticated request. Distinguish a missing layout (welcome) from a saved empty array (cleared). Reject stale writes with a revision conflict and keep the local draft available for retry.
-2. Add task, note, bookmark and goal mutations under `/api/dashboard`. Validate lengths, widget types, widths and ownership. An exported layout contains configuration only. Never upload local example tasks or notes automatically.
-3. Populate the read model from existing learner endpoints. Return resource IDs, status codes, counts and timestamps. Let the MFE format labels and construct allowed links such as `/workshops/overview?workshop=…&page=…`, `/coding-labs/attempts/:id` and `/take-assessment-test/results/:id`. Handle withdrawn and locked resources explicitly.
-4. Instrument Workshops, Coding Labs and Assessments for active study intervals. Exclude idle and background time, merge overlapping tabs and avoid counting a timer twice. Group minutes by the learner's local Monday–Sunday week. Use idempotent event IDs for lesson views, draft saves and assessment completions. Never include answers, code or private note text in events.
-5. Publish typed contracts, then replace the synchronous adapter with cancellable reads and serialized writes. Check two-account isolation, cross-device conflicts, empty history, time-zone boundaries, partial outages and real shell navigation before removing fixtures.
+1. Deploy user metadata first. Confirm unique dashboard owner and interval owner/event indexes, plus interval expiry. Generated OpenAPI and TypeScript models are committed. npm publication is manual.
+2. Deploy the BFF and beta proxy route, then the shell, Workshops and Dashboard. The Angular [contract](../src/app/generated/dashboard.contract.ts) mirrors the BFF. Both use a checked-in snapshot of the owner's generated DTOs until the package is published.
+3. In beta, sign in with two test accounts. Check welcome versus cleared state, private content across sessions, two-tab revision conflicts, active lesson resume, archived links and group retries. Check weekly minutes across overlapping tabs. Avoid capturing private payloads in logs.
+
+A fresh account starts empty. The dashboard requires a reachable authenticated gateway, including when served standalone. Live deployment and cross-service checks are separate from local automated tests.

@@ -1,35 +1,59 @@
 @let kind = item().kind;
 @let info = catalog[kind];
-@let unavailable = vm.source.unavailable().includes(kind);
+@let unavailable = vm.unavailable().includes(kind);
 @if (kind === 'lesson' && !unavailable) {
-  @let l = lesson();
-  <article class="panel band lesson">
-    <div class="eyebrow">
-      <span>Continue learning　 /　 </span>{{ l.subject
-      }}<b
-        >　 /　 {{ (l.viewed + 1).toString().padStart(2, '0') }} of
-        {{ l.total.toString().padStart(2, '0') }}</b
-      >
-    </div>
-    <h2>{{ l.title }}</h2>
-    <p>
-      <span>{{ l.workshop }}　 ·　 Lesson {{ l.viewed + 1 }} of {{ l.total }}　 ·　 </span
-      >{{ l.minutes }} min<b>　 ·　 {{ l.viewed }} of {{ l.total }} viewed</b>
-    </p>
-    <div class="progress">
-      <div class="segments">
-        @for (page of pages(); track page) {
-          <i [class.viewed]="page < l.viewed"></i>
-        }
+  @if (lesson(); as l) {
+    <article class="panel band lesson">
+      <div class="eyebrow">
+        <span>Continue learning　 /　 </span>{{ l.subject
+        }}<b
+          >　 /　 {{ l.position.toString().padStart(2, '0') }} of
+          {{ l.total.toString().padStart(2, '0') }}</b
+        >
       </div>
-      {{ l.viewed }} of {{ l.total }} viewed
-    </div>
-    <div class="actions">
-      <button mat-flat-button ngxButton motion="none" (click)="go(l.href)">Resume lesson</button>
-      <a class="link" [href]="l.outline">Workshop outline →</a>
-    </div>
-    <ngx-flight />
-  </article>
+      <h2>{{ l.title }}</h2>
+      <p>
+        <span>{{ l.workshop }}　 ·　 Lesson {{ l.position }} of {{ l.total }} </span>
+        @if (l.minutes) {
+          · {{ l.minutes }} min
+        }
+        <b>　 ·　 {{ l.viewed }} of {{ l.total }} viewed</b>
+      </p>
+      <div class="progress">
+        <div class="segments">
+          @for (page of pages(); track page) {
+            <i [class.viewed]="page < l.viewed"></i>
+          }
+        </div>
+        {{ l.viewed }} of {{ l.total }} viewed
+      </div>
+      <div class="actions">
+        <button mat-flat-button ngxButton motion="none" (click)="go(l.href)">Resume lesson</button>
+        <a class="link" [href]="l.outline">Workshop outline →</a>
+      </div>
+      <button
+        class="bookmark icon"
+        [attr.aria-label]="vm.marked(l) ? 'Remove bookmark' : 'Bookmark lesson'"
+        [attr.aria-pressed]="vm.marked(l)"
+        (click)="vm.toggleBookmark(l)"
+      >
+        <mat-icon>{{ vm.marked(l) ? 'bookmark' : 'bookmark_border' }}</mat-icon>
+      </button>
+      <ngx-flight />
+    </article>
+  } @else {
+    <article class="panel band lesson">
+      <div class="eyebrow">Continue learning</div>
+      <h2>Find your next workshop</h2>
+      <p>Start a lesson to track your progress here.</p>
+      <div>
+        <button mat-flat-button ngxButton motion="none" (click)="go('/workshops/overview')">
+          Explore workshops
+        </button>
+      </div>
+      <ngx-flight />
+    </article>
+  }
 } @else {
   <article class="panel card" [class.short]="kind === 'goal'">
     <div class="caption">
@@ -58,7 +82,7 @@
       <div class="offline">
         <strong>{{ info.title }} unavailable</strong>
         <p>Your other widgets are up to date.</p>
-        <button class="link" (click)="vm.source.retry(kind)">Try again</button>
+        <button class="link" (click)="vm.retry(kind)">Try again</button>
       </div>
     } @else {
       @switch (kind) {
@@ -72,7 +96,7 @@
             @for (day of days; track $index) {
               @let time = vm.summary().days[$index];
               <div [class.today]="$index === today" [title]="time + ' minutes'">
-                <div class="track"><i [style.height.%]="time * 4"></i></div>
+                <div class="track"><i [style.height.%]="(time * 100) / peak()"></i></div>
                 {{ day }}<span class="visually-hidden">{{ time }} minutes</span>
               </div>
             }
@@ -87,7 +111,7 @@
         }
         @case ('tasks') {
           <div class="tasks">
-            @for (task of tasks(); track $index) {
+            @for (task of tasks(); track task.id) {
               <div class="task">
                 <mat-checkbox
                   [checked]="task.done"
@@ -132,17 +156,21 @@
           <button class="link bottom" (click)="vm.open('note')">Edit note →</button>
         }
         @case ('subjects') {
-          @for (subject of vm.summary().subjects; track subject.title) {
-            <div class="subject">
-              <strong>{{ subject.title }}</strong
-              ><span>{{ subject.viewed }} / {{ subject.total }} lessons</span>
-              <progress
-                [attr.aria-label]="subject.title"
-                [value]="subject.viewed"
-                [max]="subject.total"
-              ></progress>
-            </div>
-          }
+          <div class="subjects">
+            @for (subject of vm.summary().subjects; track $index) {
+              <div class="subject">
+                <strong>{{ subject.title }}</strong
+                ><span>{{ subject.viewed }} / {{ subject.total }} lessons</span>
+                <progress
+                  [attr.aria-label]="subject.title"
+                  [value]="subject.viewed"
+                  [max]="subject.total"
+                ></progress>
+              </div>
+            } @empty {
+              <p>Start a workshop to see subject progress.</p>
+            }
+          </div>
         }
         @default {
           <div class="rows">

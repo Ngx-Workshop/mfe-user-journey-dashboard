@@ -1,14 +1,86 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { of, throwError } from 'rxjs';
+import type { DashboardResponse } from './generated/dashboard.contract';
+import type { DashboardDto } from './generated/metadata';
 import { signal } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { NgxUserMetadataService } from '@tmdjr/ngx-user-metadata';
 import { App } from './app';
 import { Routes } from './app.routes';
 import { DashboardStore } from './dashboard.store';
-import { DashboardData, initialDashboard } from './dashboard.data';
+import { DashboardData, Mutation } from './dashboard.data';
 import { kinds, readLayout, serialize, suggested, tile } from './dashboard.model';
 import { FocusTimer } from './focus-timer';
 
 describe('Learner dashboard', () => {
+  const sample = (): DashboardResponse => ({
+    state: {
+      revision: 1,
+      layout: suggested(),
+      note: '',
+      zone: 'UTC',
+      goal: 100,
+      bookmarks: [],
+      lists: [
+        {
+          id: 'tasks',
+          tasks: ['Read', 'Review', 'Start'].map((title, i) => ({
+            id: crypto.randomUUID(),
+            title,
+            done: i === 2,
+          })),
+        },
+      ],
+    },
+    days: [15, 0, 25, 15, 20, 0, 0],
+    unavailable: [],
+    learning: {
+      lesson: {
+        workshopId: 'a',
+        pageId: 'b',
+        title: 'Functions',
+        subject: 'Rust',
+        workshop: 'Basics',
+        viewed: 2,
+        total: 5,
+        position: 3,
+      },
+      subjects: ['Rust', 'Go', 'Angular'].map((title) => ({ title, viewed: 1, total: 5 })),
+      bookmarks: [],
+      recent: [],
+    },
+    labs: [
+      {
+        id: 'id',
+        labId: 'lab',
+        status: 'in-progress',
+        updatedAt: '2026-12-01T00:00:00Z',
+        title: 'Double a number',
+        published: true,
+        versionId: 'v',
+      },
+    ],
+    assessments: [
+      {
+        id: 'test',
+        name: 'Rust starting point',
+        sectionTitle: 'Rust',
+        subject: 'rust',
+        status: 'available',
+        attemptId: null,
+        questionCount: 3,
+      },
+    ],
+  });
+  let response: DashboardResponse;
+  function persist(_key: Mutation, revision: number, patch: Partial<DashboardDto>) {
+    const lists = [
+      ...new Map([...response.state.lists, ...(patch.lists ?? [])].map((l) => [l.id, l])).values(),
+    ];
+    response = { ...response, state: { ...response.state, ...patch, lists, revision: revision + 1 } };
+    return of(response.state);
+  }
   let fixture: ComponentFixture<App>;
   let vm: DashboardStore;
   let host: HTMLElement;
@@ -24,10 +96,14 @@ describe('Learner dashboard', () => {
     account.set({ uuid: 'learner' });
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [{ provide: NgxUserMetadataService, useValue: { userMetadata: account } }],
+      providers: [
+        provideHttpClient(),
+        { provide: NgxUserMetadataService, useValue: { userMetadata: account } },
+      ],
     });
-    spyOn(DashboardData.prototype, 'read').and.callFake(() => initialDashboard());
-    spyOn(DashboardData.prototype, 'write');
+    response = sample();
+    spyOn(DashboardData.prototype, 'read').and.callFake(() => of(response));
+    spyOn(DashboardData.prototype, 'write').and.callFake(persist);
     fixture = TestBed.createComponent(App);
     host = fixture.nativeElement;
     snapshot();
@@ -121,13 +197,13 @@ describe('Learner dashboard', () => {
   });
   it('retains the editable draft when saving fails and retries successfully', () => {
     const write = vm.source.write as jasmine.Spy;
-    write.and.throwError('No space');
+    write.and.returnValue(throwError(() => ({ status: 503 })));
     vm.add('notes');
     vm.save();
     expect(vm.changed()).toBeTrue();
     expect(vm.problem()).toContain('could not be saved');
     expect(vm.saved().layout.length).toBe(7);
-    write.and.stub();
+    write.and.callFake(persist);
     vm.save();
     expect(vm.layout()[2].kind).toBe('notes');
     expect(vm.editing()).toBeFalse();
@@ -170,7 +246,15 @@ describe('Learner dashboard', () => {
     vm.add('timer');
     expect(vm.layout().length).toBe(8);
     vm.save();
-    expect(vm.source.write).toHaveBeenCalledWith('learner', vm.saved());
+    expect(vm.source.write).toHaveBeenCalledWith('layout', 1, { layout: vm.saved().layout, lists: [] });
+  });
+  it('saves lesson references without materializing lesson content', () => {
+    click('[aria-label="Bookmark lesson"]');
+    expect(vm.source.write).toHaveBeenCalledWith('bookmarks', 1, {
+      bookmarks: [{ workshopId: 'a', pageId: 'b' }],
+    });
+    click('[aria-label="Remove bookmark"]');
+    expect(vm.saved().bookmarks).toEqual([]);
   });
   it('changes a goal after confirming a target', () => {
     click('.goal button');
@@ -191,6 +275,7 @@ describe('Learner dashboard', () => {
   it('replaces all scoped state on account change', () => {
     vm.setNote('Private');
     vm.add('timer');
+    response = sample();
     account.set({ uuid: 'someone-else' });
     snapshot();
     const other = fixture.componentInstance.page()!.vm;
@@ -198,12 +283,41 @@ describe('Learner dashboard', () => {
     expect(other.saved().note).not.toBe('Private');
     expect(other.editing()).toBeFalse();
   });
+  it('distinguishes a first visit from an intentionally cleared layout', () => {
+    response.state.layout = null;
+    vm.load();
+    snapshot();
+    expect(host.textContent).toContain('Make this space yours');
+    vm.browse();
+    vm.cancel();
+    expect(vm.welcome()).toBeTrue();
+    response.state.layout = [];
+    vm.load();
+    snapshot();
+    expect(host.textContent).toContain('Your dashboard is empty');
+  });
+  it('keeps a stale draft until explicitly reloading', () => {
+    (vm.source.write as jasmine.Spy).and.returnValue(throwError(() => ({ status: 409 })));
+    vm.add('timer');
+    vm.save();
+    vm.save();
+    expect(vm.conflict()).toBeTrue();
+    expect(vm.changed()).toBeTrue();
+    expect(vm.source.write).toHaveBeenCalledTimes(1);
+    response.state.revision = 2;
+    vm.reload();
+    expect(vm.saved().revision).toBe(2);
+    expect(vm.changed()).toBeFalse();
+  });
   it('keeps other cards available during a partial failure', () => {
-    vm.source.unavailable.set(['assessments']);
+    response = { ...response, unavailable: ['assessments'] };
+    vm.load();
     snapshot();
     expect(host.textContent).toContain('Assessments unavailable');
     expect(host.textContent).toContain('Double a number');
+    response = sample();
     click('.offline button');
+    expect(vm.source.read).toHaveBeenCalledWith('assessments');
     expect(host.textContent).toContain('Rust starting point');
   });
 });
@@ -262,17 +376,24 @@ describe('Focus session', () => {
   });
 });
 
-describe('Local dashboard adapter', () => {
-  it('isolates users and rejects unknown widget types in saved layouts', () => {
-    const data = new DashboardData();
-    const state = initialDashboard();
-    const write = spyOn(Storage.prototype, 'setItem');
-    data.write('alice', state);
-    expect(write).toHaveBeenCalledWith('ngx.dashboard.v1.alice', JSON.stringify(state));
-    const read = spyOn(Storage.prototype, 'getItem').and.returnValue(JSON.stringify(state));
-    expect(data.read('bob')).toEqual(state);
-    expect(read).toHaveBeenCalledWith('ngx.dashboard.v1.bob');
-    read.and.returnValue(JSON.stringify({ ...state, layout: [{ id: 'bad', kind: 'bad', wide: true }] }));
-    expect(() => data.read('alice')).toThrow();
+describe('Dashboard HTTP adapter', () => {
+  it('uses the session and sends only the requested change and revision', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), DashboardData],
+    });
+    const api = TestBed.inject(DashboardData);
+    const http = TestBed.inject(HttpTestingController);
+    const storage = spyOn(Storage.prototype, 'getItem');
+    api.read('labs').subscribe();
+    const read = http.expectOne((r) => r.url === '/api/dashboard' && r.params.get('group') === 'labs');
+    expect(read.request.withCredentials).toBeTrue();
+    read.flush({});
+    api.write('note', 3, { note: 'Private' }).subscribe();
+    const change = http.expectOne('/api/dashboard/note');
+    expect(change.request.method).toBe('PUT');
+    expect(change.request.body).toEqual({ revision: 3, note: 'Private' });
+    expect(storage).not.toHaveBeenCalled();
+    change.flush({});
+    http.verify();
   });
 });

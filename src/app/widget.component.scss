@@ -148,6 +148,7 @@ small,
   margin-top: 6px;
 }
 .tasks,
+.subjects,
 .note {
   max-height: 200px;
   overflow: auto;
@@ -279,4 +280,29 @@ progress::-webkit-progress-value {
 }
 .offline {
   margin: auto 0;
+}
+
+.lesson button.bookmark.icon {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  color: white;
+}
+.lesson button.bookmark.icon:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+.lesson h2,
+.lesson p,
+.lesson .actions {
+  position: relative;
+  z-index: 1;
+}
+.lesson p {
+  max-width: 66%;
+}
+@container widget (max-width:610px) {
+  .lesson p {
+    max-width: 100%;
+  }
 }

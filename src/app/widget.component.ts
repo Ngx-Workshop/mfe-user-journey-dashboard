@@ -34,12 +34,13 @@ export class WidgetComponent {
   readonly catalog = catalog;
   readonly labs = labs;
   readonly assessments = assessments;
+  readonly peak = computed(() => Math.max(25, ...this.vm.summary().days));
   readonly days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   readonly today = (new Date().getDay() + 6) % 7;
   readonly tasks = computed(() => this.vm.tasks(this.item().id));
   readonly done = computed(() => this.tasks().filter((t) => t.done).length);
   readonly lesson = computed(() => this.vm.summary().lesson);
-  readonly pages = computed(() => Array.from({ length: this.lesson().total }, (_, i) => i));
+  readonly pages = computed(() => Array.from({ length: this.lesson()?.total ?? 0 }, (_, i) => i));
   readonly rows = computed(() => {
     const kind = this.item().kind;
     return kind === 'labs' || kind === 'assessments' || kind === 'bookmarks'

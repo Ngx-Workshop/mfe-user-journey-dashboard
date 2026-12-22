@@ -70,7 +70,7 @@ export class SheetComponent implements AfterViewInit, OnDestroy {
   }
   close() {
     this.vm.sheet.set(null);
-    this.vm.problem.set('');
+    if (!this.vm.conflict()) this.vm.problem.set('');
   }
   show(mode: 'library' | 'timer' | 'review' | 'import') {
     this.mode.set(mode);
